@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { createFileRoute, useParams, Navigate } from '@tanstack/react-router';
+import { createFileRoute, Link, useParams, Navigate } from '@tanstack/react-router';
 import axios from 'axios';
 import { 
-  Trash2, Pencil, Users, UserPlus, Trophy, Mail, CheckCircle, History, RefreshCw 
+  ArrowLeft, Trash2, Pencil, Users, UserPlus, User, Trophy, Mail, CheckCircle, History, RefreshCw 
 } from 'lucide-react';
 
 import { useAuth } from "../../../context/AuthContext.tsx";
@@ -16,6 +16,13 @@ interface Group {
   id: string;
   name: string;
   members: GroupMember[];
+}
+
+interface Participant {
+  participantId: number;
+  name: string | null;
+  email: string;
+  cfHandle: string | null;
 }
 
 interface PastContest {
@@ -48,12 +55,21 @@ function AdminEventsComponent() {
     return <Navigate to="/events" replace />; 
   }
 
+  return <EventDashboard />;
+}
+
+function EventDashboard() {
+  const [eventName, setEventName] = useState('');
   const [contestId, setContestId] = useState('');
   const [isContestSaved, setIsContestSaved] = useState(false);
 
   const [groups, setGroups] = useState<Group[]>([]);
   const [pastContests, setPastContests] = useState<PastContest[]>([]);
   
+  const [participants, setParticipants] = useState<Participant[]>([]); // people in the event without a group
+  const [participantEmails, setParticipantEmails] = useState('');
+  const [participantToRemove, setParticipantToRemove] = useState<Participant | null>(null);
+
   const [newGroupName, setNewGroupName] = useState('');
   const [currentUserEmail, setCurrentUserEmail] = useState('');
   const [currentGroupMembers, setCurrentGroupMembers] = useState<string[]>([]); // simplified draft list (emails only)
@@ -62,17 +78,12 @@ function AdminEventsComponent() {
   const [groupToDelete, setGroupToDelete] = useState<{ id: string; name: string } | null>(null);
   const [contestToDelete, setContestToDelete] = useState<{ contestId: string; name: string } | null>(null);
 
-  // hardcoded for summer of cc 2026 (id 1) for now
-  // this needs to be changed a bit 
-  // and also some event dashboard thing for admin to get the admin thing for an event probably
-  // im not doing allat
-  // this is fixed ish now
   const { slug } = useParams({ from: '/events/$slug/admin' });
   const eventId = parseInt(slug);
-  // const eventId = 1;
   const fetchData = useCallback(async () => {
     try {
       const eventRes = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/event/${eventId}`);
+      setEventName(eventRes.data.name);
       if (eventRes.data && eventRes.data.contests) {
         setPastContests(eventRes.data.contests.map((c: any) => ({
           contestId: c.id.toString(),
@@ -85,6 +96,8 @@ function AdminEventsComponent() {
       if (groupsRes.data) {
         setGroups(groupsRes.data);
       }
+      const participantsRes = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/event/${eventId}/participants`);
+      setParticipants(participantsRes.data);
     } catch (err) {
       console.error("error fetching data:", err);
     }
@@ -119,6 +132,36 @@ function AdminEventsComponent() {
     } catch (err) {
       console.error("error syncing leaderboard:", err);
       alert("failed to queue sync job.");
+    }
+  };
+
+  const handleAddParticipants = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const members = [...new Set(participantEmails.toLowerCase().split(/[,\s]+/).filter(Boolean))];
+    if (members.length === 0) return;
+    try {
+      const res = await axios.post(`${import.meta.env.VITE_API_BASE_URL}/event/${eventId}/participants`, { members });
+      // leave the emails that weren't found in the box so they can be fixed
+      setParticipantEmails(res.data.failedMembers.join('\n'));
+      await fetchData();
+      if (res.data.failedMembers.length > 0) {
+        alert(`these people haven't signed up on surge yet: ${res.data.failedMembers.join(', ')}`);
+      }
+    } catch (err) {
+      console.error("error adding participants:", err);
+      alert("failed to add participants.");
+    }
+  };
+
+  const confirmRemoveParticipant = async () => {
+    if (!participantToRemove) return;
+    try {
+      await axios.delete(`${import.meta.env.VITE_API_BASE_URL}/event/participants/${participantToRemove.participantId}`);
+      await fetchData();
+      setParticipantToRemove(null);
+    } catch (err) {
+      console.error("error removing participant:", err);
+      alert("failed to remove participant.");
     }
   };
 
@@ -237,18 +280,21 @@ const handleAddMemberToDraft = (e: React.SyntheticEvent) => {
     <div className="p-6 max-w-7xl mx-auto space-y-8 text-slate-100 min-h-screen">
       <div className="border-b border-slate-800 pb-4 flex justify-between items-center">
         <div>
+          <Link to="/admin" className="flex items-center gap-1 text-slate-400 hover:text-white transition-colors mb-4 text-sm">
+            <ArrowLeft className="w-4 h-4" /> All Events
+          </Link>
           <h1 className="text-3xl font-bold text-white flex items-center gap-2">
             <Trophy className="text-yellow-500 w-8 h-8" /> 
-            Summer of CC — Admin Dashboard
+            {eventName ? `${eventName} — Admin Dashboard` : 'Admin Dashboard'}
           </h1>
-          <p className="text-slate-400 mt-1">Manage weekly contests and organize groups.</p>
+          <p className="text-slate-400 mt-1">Manage contests, participants and groups.</p>
         </div>
       </div>
 
       <div className="bg-slate-800 border border-slate-700 rounded-xl p-5">
         <h2 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
           <History className="w-5 h-5 text-indigo-400" />
-          Previous Contests
+          Contests
         </h2>
         <div className="overflow-x-auto rounded-lg border border-slate-700 bg-slate-900/50">
           <table className="w-full text-left border-collapse text-sm">
@@ -263,6 +309,11 @@ const handleAddMemberToDraft = (e: React.SyntheticEvent) => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-700/50 text-slate-300">
+              {pastContests.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="py-6 px-4 text-center text-slate-400">No contests added yet.</td>
+                </tr>
+              )}
               {pastContests.map((contest, idx) => (
                 <tr key={idx} className="hover:bg-slate-800/50">
                   <td className="py-3 px-4 font-mono font-bold text-white">{contest.contestId}</td>
@@ -312,6 +363,28 @@ const handleAddMemberToDraft = (e: React.SyntheticEvent) => {
               >
                 {isContestSaved ? <React.Fragment><CheckCircle className="w-4 h-4" /> Live</React.Fragment> : 'Push Contest'}
               </button>           
+            </form>
+          </div>
+
+          <div className="bg-slate-800 border border-slate-700 rounded-xl p-5">
+            <h2 className="text-lg font-semibold text-white mb-1">Add Participants</h2>
+            <p className="text-slate-400 text-sm mb-3">For people competing without a group.</p>
+            <form onSubmit={handleAddParticipants} className="space-y-3">
+              <textarea
+                rows={3}
+                aria-label="Participant emails"
+                placeholder="Emails, separated by commas or new lines"
+                value={participantEmails}
+                onChange={(e) => setParticipantEmails(e.target.value)}
+                className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"
+              />
+              <button
+                type="submit"
+                disabled={!participantEmails.trim()}
+                className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-medium py-2 px-4 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Add Participants
+              </button>
             </form>
           </div>
 
@@ -398,6 +471,26 @@ const handleAddMemberToDraft = (e: React.SyntheticEvent) => {
 
         <div className="lg:col-span-2 space-y-4">
           <h2 className="text-xl font-bold text-white flex items-center gap-2">
+            <User className="text-cyan-400 w-5 h-5" /> Without a Group ({participants.length})
+          </h2>
+          <div className={`bg-slate-800 border border-slate-700 rounded-xl p-4 mb-8 space-y-1 max-h-72 overflow-y-auto ${scrollbar}`}>
+            {participants.length === 0 && (
+              <p className="text-sm text-slate-400">No individual participants.</p>
+            )}
+            {participants.map((p) => (
+              <div key={p.participantId} className="flex items-center justify-between gap-2 text-xs bg-slate-900 rounded px-2 py-1.5 text-slate-300">
+                <span className="truncate">{p.email}</span>
+                <span className="flex items-center gap-2 shrink-0">
+                  {p.cfHandle ?? <span className="text-amber-400">no CF handle</span>}
+                  <button aria-label={`Remove ${p.email}`} onClick={() => setParticipantToRemove(p)} className="text-slate-400 hover:text-rose-400 p-1">
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <h2 className="text-xl font-bold text-white flex items-center gap-2">
             <Users className="text-cyan-400 w-5 h-5" /> Groups ({groups.length})
           </h2>
 
@@ -432,6 +525,23 @@ const handleAddMemberToDraft = (e: React.SyntheticEvent) => {
           </div>
         </div>
       </div>
+
+      {participantToRemove && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+          <div className="bg-slate-800 border border-slate-700 rounded-xl p-6 max-w-sm w-full">
+            <h3 className="text-xl font-bold text-white mb-2">Remove Participant?</h3>
+            <p className="text-slate-300 mb-6 text-sm break-words">This will remove {participantToRemove.email} and their scores from this event.</p>
+            <div className="flex justify-end gap-3">
+              <button onClick={() => setParticipantToRemove(null)} className="px-4 py-2 rounded text-sm text-slate-300 hover:bg-slate-700 transition-colors">
+                Cancel
+              </button>
+              <button onClick={confirmRemoveParticipant} className="px-4 py-2 rounded text-sm bg-rose-600 hover:bg-rose-500 text-white transition-colors">
+                Remove
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {groupToDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">

@@ -8,7 +8,7 @@ import {
   eventContestsScore,
   users,
 } from "../drizzle/schema";
-import { eq, and, desc, sql, inArray } from "drizzle-orm";
+import { eq, and, desc, sql, inArray, isNull } from "drizzle-orm";
 import { codeforcesQueue } from "../queues/codeforcesQueue";
 import { addWithRetry } from "../utils/queueHelpers";
 import { requireCruxMember } from "../middlewares/auth";
@@ -21,6 +21,76 @@ router.get("/", async (req, res) => {
   try {
     const allEvents = await db.select().from(events).orderBy(desc(events.createdAt));
     res.status(200).json(allEvents);
+  } catch (err) {
+    console.error(`error: ${err}`);
+    res.status(500).json({ message: "server error" });
+  }
+});
+
+// parses the editable fields of an event, null if invalid
+function parseEventBody(body: any): { name: string; desc: string } | null {
+  const { name, desc = "" } = body ?? {};
+  if (typeof name !== "string" || !name.trim() || typeof desc !== "string") {
+    return null;
+  }
+  return { name: name.trim(), desc: desc.trim() };
+}
+
+// create event
+router.post("/", requireCruxMember, async (req, res) => {
+  const values = parseEventBody(req.body);
+  if (!values) {
+    res.status(400).json({ message: "event name is required" });
+    return;
+  }
+  try {
+    const [event] = await db.insert(events).values(values).returning();
+    res.status(201).json(event);
+  } catch (err) {
+    console.error(`error: ${err}`);
+    res.status(500).json({ message: "server error" });
+  }
+});
+
+// update event name and description
+router.put("/:id", requireCruxMember, async (req, res) => {
+  const id = parseInt(req.params.id);
+  if (isNaN(id)) {
+    res.status(400).json({ message: "invalid id" });
+    return;
+  }
+  const values = parseEventBody(req.body);
+  if (!values) {
+    res.status(400).json({ message: "event name is required" });
+    return;
+  }
+  try {
+    const [event] = await db.update(events).set(values).where(eq(events.id, id)).returning();
+    if (!event) {
+      res.status(404).json({ message: "not found" });
+      return;
+    }
+    res.status(200).json(event);
+  } catch (err) {
+    console.error(`error: ${err}`);
+    res.status(500).json({ message: "server error" });
+  }
+});
+
+// delete event (cascades to its contests, groups, participants and scores)
+router.delete("/:id", requireCruxMember, async (req, res) => {
+  const id = parseInt(req.params.id);
+  if (isNaN(id)) {
+    res.status(400).json({ message: "invalid id" });
+    return;
+  }
+  try {
+    const [event] = await db.delete(events).where(eq(events.id, id)).returning();
+    if (!event) {
+      res.status(404).json({ message: "not found" });
+      return;
+    }
+    res.status(200).json({ message: "event deleted" });
   } catch (err) {
     console.error(`error: ${err}`);
     res.status(500).json({ message: "server error" });
@@ -311,6 +381,71 @@ router.get("/:id/groups", requireCruxMember, async (req, res) => {
   }
 });
 
+// participants who are in the event without a group
+router.get("/:id/participants", requireCruxMember, async (req, res) => {
+  const eventId = parseInt(req.params.id);
+  if (isNaN(eventId)) {
+    res.status(400).json({ message: "invalid id" });
+    return;
+  }
+  try {
+    const results = await db
+      .select({
+        participantId: eventParticipants.id,
+        name: users.name,
+        email: users.email,
+        cfHandle: users.cfHandle,
+      })
+      .from(eventParticipants)
+      .innerJoin(users, eq(eventParticipants.userId, users.id))
+      .where(and(eq(eventParticipants.eventId, eventId), isNull(eventParticipants.groupId)))
+      .orderBy(users.email);
+    res.status(200).json(results);
+  } catch (err) {
+    console.error(`error: ${err}`);
+    res.status(500).json({ message: "server error" });
+  }
+});
+
+// add participants to an event without putting them in a group
+router.post("/:id/participants", requireCruxMember, async (req, res) => {
+  const eventId = parseInt(req.params.id);
+  const { members } = req.body ?? {}; // array of emails
+  if (isNaN(eventId) || !Array.isArray(members) || !members.every((m) => typeof m === "string")) {
+    res.status(400).json({ message: "invalid input" });
+    return;
+  }
+  try {
+    const [event] = await db.select().from(events).where(eq(events.id, eventId)).limit(1);
+    if (!event) {
+      res.status(404).json({ message: "not found" });
+      return;
+    }
+
+    const matchedUsers = await db
+      .select({ id: users.id, email: users.email })
+      .from(users)
+      .where(inArray(users.email, members));
+
+    // people already in the event keep their current group
+    if (matchedUsers.length > 0) {
+      await db
+        .insert(eventParticipants)
+        .values(matchedUsers.map((u) => ({ userId: u.id, eventId })))
+        .onConflictDoNothing();
+    }
+
+    const matchedEmails = new Set(matchedUsers.map((u) => u.email));
+    res.status(200).json({
+      message: "participants added",
+      failedMembers: members.filter((e) => !matchedEmails.has(e)),
+    });
+  } catch (err) {
+    console.error(`error: ${err}`);
+    res.status(500).json({ message: "server error" });
+  }
+});
+
 // sync leaderboard for contest
 router.post(
   "/contest/:contestId/sync",
@@ -371,12 +506,21 @@ router.post("/contests", requireCruxMember, async (req, res) => {
     });
   } catch (err: any) {
     console.error(`Error deploying contest: ${err}`);
-    if (err.code === "23505") {
-      res.status(409).json({ message: "Contest ID already deployed for this event." });
+    // drizzle wraps the pg error, so the code is on the cause
+    if ((err.cause?.code ?? err.code) === "23505") {
+      res.status(409).json({ message: "This contest has already been added to an event." });
       return;
     }
     res.status(500).json({ message: "Internal server error while creating contest.", detail: err.message || "unknown error, check logs lol" });
   }
+});
+
+// people already in the event without a group get moved into the group,
+// people who already have a group stay where they are
+const assignIfUngrouped = (groupId: number) => ({
+  target: [eventParticipants.userId, eventParticipants.eventId],
+  set: { groupId },
+  setWhere: isNull(eventParticipants.groupId),
 });
 
 // create group and resolve emails to ids
@@ -403,7 +547,7 @@ router.post("/groups", requireCruxMember, async (req, res) => {
     if (userIds.length > 0) {
       await db.insert(eventParticipants).values(
         userIds.map((uid) => ({groupId: group.id, userId: uid, eventId, }))
-      ).onConflictDoNothing();
+      ).onConflictDoUpdate(assignIfUngrouped(group.id));
     }
 
     res.status(201).json({ 
@@ -446,7 +590,7 @@ router.put("/groups/:groupId", requireCruxMember, async (req, res) => {
       if (userIds.length > 0) {
         await tx.insert(eventParticipants).values(
           userIds.map((uid) => ({groupId, userId: uid, eventId, }))
-        ).onConflictDoNothing();
+        ).onConflictDoUpdate(assignIfUngrouped(groupId));
       }
     });
 
