@@ -12,7 +12,7 @@ import { eq, and, desc, sql, inArray, isNull } from "drizzle-orm";
 import { codeforcesQueue } from "../queues/codeforcesQueue";
 import { addWithRetry } from "../utils/queueHelpers";
 import { requireCruxMember } from "../middlewares/auth";
-import { getContestMetadata } from "../utils/eventHelpers";
+import { getContestMetadata, recalculateEventTotals } from "../utils/eventHelpers";
 
 const router = Router();
 
@@ -645,7 +645,14 @@ router.delete("/contest/:contestId", requireCruxMember, async (req, res) => {
     return;
   }
   try {
-    await db.delete(eventContests).where(eq(eventContests.id, contestId));
+    await db.transaction(async (tx) => {
+      // the contest's scores are deleted with it, so the event totals need updating
+      const [deleted] = await tx
+        .delete(eventContests)
+        .where(eq(eventContests.id, contestId))
+        .returning({ eventId: eventContests.eventId });
+      if (deleted) await recalculateEventTotals(tx, deleted.eventId);
+    });
     res.status(200).json({ message: "Contest deleted" });
   } catch (err) {
     console.error(`error: ${err}`);

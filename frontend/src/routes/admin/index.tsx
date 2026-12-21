@@ -238,14 +238,14 @@ function AdminPanel() {
                 <button
                   onClick={() => openForm(event)}
                   aria-label={`Edit ${event.name}`}
-                  className="p-2 text-muted hover:text-white transition-colors"
+                  className="p-3 md:p-2 text-muted hover:text-white transition-colors"
                 >
                   <Pencil className="w-4 h-4" />
                 </button>
                 <button
                   onClick={() => openDelete(event)}
                   aria-label={`Delete ${event.name}`}
-                  className="p-2 text-muted hover:text-accent-red transition-colors"
+                  className="p-3 md:p-2 text-muted hover:text-accent-red transition-colors"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
