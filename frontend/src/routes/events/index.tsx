@@ -10,9 +10,15 @@ import AdminEventsModal from "../../components/AdminEventsModal";
 
 export const Route = createFileRoute("/events/")({
   component: RouteComponent,
-  // ?view=manage opens the admin modal, so it survives a refresh and the back button closes it
-  validateSearch: (search: Record<string, unknown>): { view?: "manage" } =>
-    search.view === "manage" ? { view: "manage" } : {},
+  validateSearch: (
+    search: Record<string, unknown>
+  ): { view?: "manage"; event?: number } => {
+    if (search.view !== "manage") return {};
+    const event = Number(search.event);
+    return Number.isInteger(event) && event > 0
+      ? { view: "manage", event }
+      : { view: "manage" };
+  },
 });
 
 interface Event {
@@ -26,21 +32,36 @@ function RouteComponent() {
   const { user, loading: authLoading } = useAuth();
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
-  const { view } = Route.useSearch();
+  const { view, event: managedEventId } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const showManage = view === "manage" && !!user?.isCruxMember;
 
   const fetchEvents = useCallback(() => {
-    axios.get(`${import.meta.env.VITE_API_BASE_URL}/event`)
-      .then((res) => {setEvents(res.data); })
-      .catch((err) => {console.error("Error fetching events:", err); })
-      .finally(() => {setLoading(false); });
+    axios
+      .get(`${import.meta.env.VITE_API_BASE_URL}/event`)
+      .then((res) => {
+        setEvents(res.data);
+      })
+      .catch((err) => {
+        console.error("Error fetching events:", err);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   }, []);
 
-  useEffect(() => { fetchEvents(); }, [fetchEvents]);
+  useEffect(() => {
+    fetchEvents();
+  }, [fetchEvents]);
 
   const closeManage = useCallback(
     () => navigate({ search: {}, replace: true }),
+    [navigate]
+  );
+  const selectManagedEvent = useCallback(
+    (event: number | undefined) =>
+      // switching views inside the modal replaces the entry, so back always closes the modal
+      navigate({ search: { view: "manage", event }, replace: true }),
     [navigate]
   );
 
@@ -73,7 +94,8 @@ function RouteComponent() {
       </div>
 
       <div className="space-y-6">
-        {events.length > 0 ? ( events.map((event) => (
+        {events.length > 0 ? (
+          events.map((event) => (
             <EventCard
               key={event.id}
               title={event.name}
@@ -81,11 +103,21 @@ function RouteComponent() {
               slug={event.id.toString()}
             />
           ))
-        ) : ( <div className="text-center py-20 text-muted"> no active events found </div> )}
+        ) : (
+          <div className="text-center py-20 text-muted">
+            {" "}
+            no active events found{" "}
+          </div>
+        )}
       </div>
 
       {showManage && (
-        <AdminEventsModal onClose={closeManage} onChanged={fetchEvents} />
+        <AdminEventsModal
+          eventId={managedEventId}
+          onSelectEvent={selectManagedEvent}
+          onClose={closeManage}
+          onChanged={fetchEvents}
+        />
       )}
     </div>
   );

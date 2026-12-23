@@ -1,11 +1,8 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { createFileRoute, Link, useParams, Navigate } from '@tanstack/react-router';
 import axios from 'axios';
 import { 
-  ArrowLeft, Trash2, Pencil, Users, UserPlus, User, Mail, CheckCircle, History, RefreshCw 
+  Trash2, Pencil, Users, UserPlus, User, Mail, CheckCircle, History, RefreshCw 
 } from 'lucide-react';
-
-import { useAuth } from "../../../context/AuthContext.tsx";
 
 interface GroupMember {
   email: string;
@@ -35,31 +32,12 @@ interface PastContest {
 const emailRegex = /^f\d{8}@hyderabad\.bits-pilani\.ac\.in$/;
 const scrollbar = "[&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-highlight-light [&::-webkit-scrollbar-thumb]:rounded-full";
 
-export const Route = createFileRoute('/events/$slug/admin')({
-  component: AdminEventsComponent,
-});
-
-function AdminEventsComponent() {
-  const { user, loading } = useAuth();
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center text-muted">
-        Loading admin dashboard...
-      </div>
-    );
-  }
-
-  // Kick out non crux guys
-  if (!user || !user.isCruxMember) {
-    return <Navigate to="/events" replace />; 
-  }
-
-  return <EventDashboard />;
+interface EventAdminPanelProps {
+  eventId: number;
 }
 
-function EventDashboard() {
-  const [eventName, setEventName] = useState('');
+// contests, participants and groups for one event, shown inside the manage events modal
+export default function EventAdminPanel({ eventId }: EventAdminPanelProps) {
   const [contestId, setContestId] = useState('');
   const [isContestSaved, setIsContestSaved] = useState(false);
 
@@ -79,12 +57,9 @@ function EventDashboard() {
   const [groupToDelete, setGroupToDelete] = useState<{ id: string; name: string } | null>(null);
   const [contestToDelete, setContestToDelete] = useState<{ contestId: string; name: string } | null>(null);
 
-  const { slug } = useParams({ from: '/events/$slug/admin' });
-  const eventId = parseInt(slug);
   const fetchData = useCallback(async () => {
     try {
       const eventRes = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/event/${eventId}`);
-      setEventName(eventRes.data.name);
       if (eventRes.data && eventRes.data.contests) {
         setPastContests(eventRes.data.contests.map((c: any) => ({
           contestId: c.id.toString(),
@@ -105,6 +80,19 @@ function EventDashboard() {
   }, [eventId]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
+
+  // escape closes an open confirmation before it can reach the modal (which listens on bubble)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || !(participantToRemove || groupToDelete || contestToDelete)) return;
+      e.stopPropagation();
+      setParticipantToRemove(null);
+      setGroupToDelete(null);
+      setContestToDelete(null);
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [participantToRemove, groupToDelete, contestToDelete]);
 
   const handleSaveContest = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -278,17 +266,7 @@ const handleAddMemberToDraft = (e: React.SyntheticEvent) => {
   };
 
   return (
-    <div className="max-w-7xl m-auto space-y-8">
-      <div className="pb-6 border-b border-highlight-dark">
-        <Link to="/events" search={{ view: "manage" }} className="inline-flex items-center gap-1 text-muted hover:text-white transition-colors mb-4 text-sm">
-          <ArrowLeft className="w-4 h-4" /> All Events
-        </Link>
-        <h1 className="text-3xl font-bold break-words">
-          {eventName} <span className="text-highlight-lighter">Admin</span>
-        </h1>
-        <p className="text-muted mt-2 text-sm">Manage contests, participants and groups.</p>
-      </div>
-
+    <div className="space-y-8">
       <div className="bg-highlight-dark rounded-lg p-5">
         <h2 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
           <History className="w-5 h-5 text-highlight-lighter" />
@@ -557,9 +535,12 @@ const handleAddMemberToDraft = (e: React.SyntheticEvent) => {
       </div>
 
       {participantToRemove && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-          <div className="bg-highlight-dark rounded-lg p-6 max-w-sm w-full">
-            <h3 className="text-xl font-bold text-white mb-2">Remove Participant?</h3>
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4"
+          onClick={(e) => { e.stopPropagation(); setParticipantToRemove(null); }}
+        >
+          <div role="dialog" aria-modal="true" aria-labelledby="remove-participant-title" onClick={(e) => e.stopPropagation()} className="bg-highlight-dark rounded-lg p-6 max-w-sm w-full">
+            <h3 id="remove-participant-title" className="text-xl font-bold text-white mb-2">Remove Participant?</h3>
             <p className="text-card-light mb-6 text-sm break-words">This will remove {participantToRemove.email} and their scores from this event.</p>
             <div className="flex justify-end gap-3">
               <button onClick={() => setParticipantToRemove(null)} className="px-4 py-2 rounded text-sm text-card-light hover:bg-highlight-light transition-colors">
@@ -574,9 +555,12 @@ const handleAddMemberToDraft = (e: React.SyntheticEvent) => {
       )}
 
       {groupToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-          <div className="bg-highlight-dark rounded-lg p-6 max-w-sm w-full">
-            <h3 className="text-xl font-bold text-white mb-2">Delete Group?</h3>
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4"
+          onClick={(e) => { e.stopPropagation(); setGroupToDelete(null); }}
+        >
+          <div role="dialog" aria-modal="true" aria-labelledby="delete-group-title" onClick={(e) => e.stopPropagation()} className="bg-highlight-dark rounded-lg p-6 max-w-sm w-full">
+            <h3 id="delete-group-title" className="text-xl font-bold text-white mb-2">Delete Group?</h3>
             <p className="text-card-light mb-6 text-sm">This will permanently remove "{groupToDelete.name}".</p>
             <div className="flex justify-end gap-3">
               <button onClick={() => setGroupToDelete(null)} className="px-4 py-2 rounded text-sm text-card-light hover:bg-highlight-light transition-colors">
@@ -591,9 +575,12 @@ const handleAddMemberToDraft = (e: React.SyntheticEvent) => {
       )}
 
       {contestToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-          <div className="bg-highlight-dark rounded-lg p-6 max-w-sm w-full">
-            <h3 className="text-xl font-bold text-white mb-2">Delete Contest?</h3>
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4"
+          onClick={(e) => { e.stopPropagation(); setContestToDelete(null); }}
+        >
+          <div role="dialog" aria-modal="true" aria-labelledby="delete-contest-title" onClick={(e) => e.stopPropagation()} className="bg-highlight-dark rounded-lg p-6 max-w-sm w-full">
+            <h3 id="delete-contest-title" className="text-xl font-bold text-white mb-2">Delete Contest?</h3>
             <p className="text-card-light mb-6 text-sm">This will permanently remove "{contestToDelete.name}".</p>
             <div className="flex justify-end gap-3">
               <button onClick={() => setContestToDelete(null)} className="px-4 py-2 rounded text-sm text-card-light hover:bg-highlight-light transition-colors">

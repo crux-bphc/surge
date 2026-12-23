@@ -11,7 +11,7 @@ type DropdownProps = {
   allowClear?: boolean;
 };
 
-function updateDropdown<T extends Record<string, string | undefined>>(
+function updateDropdown<T extends Record<string, string | number | undefined>>(
   prev: T,
   key: string,
   value: string | undefined

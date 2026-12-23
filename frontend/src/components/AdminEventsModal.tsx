@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
 import axios from "axios";
-import { Pencil, Plus, Settings, Trash2, X } from "lucide-react";
+import { ArrowLeft, Pencil, Plus, Settings, Trash2, X } from "lucide-react";
 import LoadingIndicator from "./LoadingIndicator";
+import EventAdminPanel from "./EventAdminPanel";
 
 interface Event {
   id: number;
@@ -12,6 +12,9 @@ interface Event {
 }
 
 interface AdminEventsModalProps {
+  // the event being managed, or undefined for the list of events
+  eventId?: number;
+  onSelectEvent: (eventId: number | undefined) => void;
   onClose: () => void;
   // lets the page behind refresh its list after a change
   onChanged: () => void;
@@ -22,10 +25,11 @@ const inputClass =
   "w-full bg-dark-background border border-highlight-light rounded-lg px-3 py-2 text-white focus:outline-none focus:border-accent-purple";
 
 export default function AdminEventsModal({
+  eventId,
+  onSelectEvent,
   onClose,
   onChanged,
 }: AdminEventsModalProps) {
-  const navigate = useNavigate();
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -45,6 +49,8 @@ export default function AdminEventsModal({
   const [deleteError, setDeleteError] = useState("");
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  const selectedEvent =
+    eventId === undefined ? undefined : events.find((e) => e.id === eventId);
 
   const fetchEvents = useCallback(async () => {
     try {
@@ -72,16 +78,22 @@ export default function AdminEventsModal({
     };
   }, []);
 
-  // escape closes the delete confirmation first, then the modal
+  // escape closes the delete confirmation first, then goes back to the list, then closes the modal
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       if (toDelete) setToDelete(null);
+      else if (eventId !== undefined) onSelectEvent(undefined);
       else onClose();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [toDelete, onClose]);
+  }, [toDelete, eventId, onSelectEvent, onClose]);
+
+  // start each view at the top
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0 });
+  }, [eventId]);
 
   const openForm = (event?: Event) => {
     setFormError("");
@@ -108,11 +120,11 @@ export default function AdminEventsModal({
         onChanged();
       } else {
         const res = await axios.post<Event>(API, body);
+        setDraft(null);
+        await fetchEvents();
+        onChanged();
         // go straight to adding contests and participants
-        navigate({
-          to: "/events/$slug/admin",
-          params: { slug: res.data.id.toString() },
-        });
+        onSelectEvent(res.data.id);
       }
     } catch (err) {
       console.error("Error saving event:", err);
@@ -150,32 +162,53 @@ export default function AdminEventsModal({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 md:p-4"
-      // a half-filled form shouldn't be lost to a stray click
-      onClick={() => !draft && onClose()}
+      onClick={() => !draft && eventId === undefined && onClose()}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="manage-events-title"
         onClick={(e) => e.stopPropagation()}
-        className="bg-dark-background md:border md:border-highlight-dark md:rounded-xl w-full max-w-3xl h-full md:h-auto md:max-h-[85vh] flex flex-col shadow-xl"
+        className={`bg-dark-background md:border md:border-highlight-dark md:rounded-xl w-full h-full md:h-auto md:max-h-[90vh] flex flex-col shadow-xl ${eventId === undefined ? "max-w-3xl" : "max-w-6xl"}`}
       >
         <div className="relative p-4 md:p-6 border-b border-highlight-dark flex flex-wrap items-center justify-between gap-3">
-          <div className="pr-10 md:pr-0">
-            <h2 id="manage-events-title" className="text-2xl font-bold">
-              Manage <span className="text-highlight-lighter">Events</span>
-            </h2>
-            <p className="text-muted mt-1 text-sm">
-              Create events, then manage their contests and participants.
-            </p>
-          </div>
+          {eventId === undefined ? (
+            <div className="pr-10 md:pr-0">
+              <h2 id="manage-events-title" className="text-2xl font-bold">
+                Manage <span className="text-highlight-lighter">Events</span>
+              </h2>
+              <p className="text-muted mt-1 text-sm">
+                Create events, then manage their contests and participants.
+              </p>
+            </div>
+          ) : (
+            <div className="pr-10 md:pr-0 min-w-0">
+              <button
+                onClick={() => onSelectEvent(undefined)}
+                className="inline-flex items-center gap-1 text-muted hover:text-white transition-colors mb-2 text-sm"
+              >
+                <ArrowLeft className="w-4 h-4" /> All Events
+              </button>
+              <h2
+                id="manage-events-title"
+                className="text-2xl font-bold break-words"
+              >
+                {selectedEvent?.name}
+              </h2>
+              <p className="text-muted mt-1 text-sm">
+                Manage contests, participants and groups.
+              </p>
+            </div>
+          )}
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => openForm()}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-accent-purple hover:bg-accent-purple/80 text-highlight-darker font-medium transition-colors"
-            >
-              <Plus className="w-4 h-4" /> New Event
-            </button>
+            {eventId === undefined && (
+              <button
+                onClick={() => openForm()}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-accent-purple hover:bg-accent-purple/80 text-highlight-darker font-medium transition-colors"
+              >
+                <Plus className="w-4 h-4" /> New Event
+              </button>
+            )}
             <button
               onClick={onClose}
               aria-label="Close"
@@ -187,108 +220,127 @@ export default function AdminEventsModal({
         </div>
 
         <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 md:p-6">
-          {draft && (
-            <form
-              onSubmit={handleSave}
-              className="mb-6 rounded-lg bg-highlight-dark p-4 space-y-4"
-            >
-              <h3 className="text-xl">
-                {draft.id !== undefined ? "Edit Event" : "New Event"}
-              </h3>
-              <label className="block text-sm text-muted space-y-1">
-                <span>Name</span>
-                <input
-                  autoFocus
-                  required
-                  value={draft.name}
-                  onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-                  className={inputClass}
-                />
-              </label>
-              <label className="block text-sm text-muted space-y-1">
-                <span>Description</span>
-                <textarea
-                  rows={3}
-                  value={draft.desc}
-                  onChange={(e) => setDraft({ ...draft, desc: e.target.value })}
-                  className={inputClass}
-                />
-              </label>
-              {formError && (
-                <p role="alert" className="text-sm text-accent-red">
-                  {formError}
-                </p>
-              )}
-              <div className="flex gap-3">
-                <button
-                  type="submit"
-                  disabled={saving || !draft.name.trim()}
-                  className="px-4 py-2 rounded-lg bg-accent-purple hover:bg-accent-purple/80 text-highlight-darker font-medium transition-colors disabled:opacity-50"
-                >
-                  {draft.id !== undefined ? "Save Changes" : "Create Event"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDraft(null)}
-                  className="px-4 py-2 rounded-lg text-muted hover:text-white transition-colors"
-                >
-                  Cancel
-                </button>
+          {eventId !== undefined ? (
+            loading ? (
+              <LoadingIndicator />
+            ) : selectedEvent ? (
+              <EventAdminPanel key={eventId} eventId={eventId} />
+            ) : (
+              <div className="text-center py-20 text-muted">
+                {loadFailed
+                  ? "Could not load the event. Refresh the page to try again."
+                  : "This event doesn't exist. It may have been deleted."}
               </div>
-            </form>
-          )}
-
-          {loading ? (
-            <LoadingIndicator />
-          ) : loadFailed ? (
-            <div className="text-center py-20 text-accent-red">
-              Could not load events. Refresh the page to try again.
-            </div>
-          ) : events.length === 0 ? (
-            <div className="text-center py-20 text-muted">
-              No events yet. Create one to get started.
-            </div>
+            )
           ) : (
-            <ul className="space-y-4">
-              {events.map((event) => (
-                <li
-                  key={event.id}
-                  className="rounded-lg bg-highlight-dark p-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
+            <>
+              {draft && (
+                <form
+                  onSubmit={handleSave}
+                  className="mb-6 rounded-lg bg-highlight-dark p-4 space-y-4"
                 >
-                  <div className="min-w-0">
-                    <h3 className="text-xl break-words">{event.name}</h3>
-                    {event.desc && (
-                      <p className="text-muted text-sm mt-1 break-words">
-                        {event.desc}
-                      </p>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <Link
-                      to="/events/$slug/admin"
-                      params={{ slug: event.id.toString() }}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-accent-purple hover:bg-accent-purple/80 text-highlight-darker font-medium transition-colors"
-                    >
-                      <Settings className="w-4 h-4" /> Manage
-                    </Link>
+                  <h3 className="text-xl">
+                    {draft.id !== undefined ? "Edit Event" : "New Event"}
+                  </h3>
+                  <label className="block text-sm text-muted space-y-1">
+                    <span>Name</span>
+                    <input
+                      autoFocus
+                      required
+                      value={draft.name}
+                      onChange={(e) =>
+                        setDraft({ ...draft, name: e.target.value })
+                      }
+                      className={inputClass}
+                    />
+                  </label>
+                  <label className="block text-sm text-muted space-y-1">
+                    <span>Description</span>
+                    <textarea
+                      rows={3}
+                      value={draft.desc}
+                      onChange={(e) =>
+                        setDraft({ ...draft, desc: e.target.value })
+                      }
+                      className={inputClass}
+                    />
+                  </label>
+                  {formError && (
+                    <p role="alert" className="text-sm text-accent-red">
+                      {formError}
+                    </p>
+                  )}
+                  <div className="flex gap-3">
                     <button
-                      onClick={() => openForm(event)}
-                      aria-label={`Edit ${event.name}`}
-                      className="p-3 md:p-2 text-muted hover:text-white transition-colors"
+                      type="submit"
+                      disabled={saving || !draft.name.trim()}
+                      className="px-4 py-2 rounded-lg bg-accent-purple hover:bg-accent-purple/80 text-highlight-darker font-medium transition-colors disabled:opacity-50"
                     >
-                      <Pencil className="w-4 h-4" />
+                      {draft.id !== undefined ? "Save Changes" : "Create Event"}
                     </button>
                     <button
-                      onClick={() => openDelete(event)}
-                      aria-label={`Delete ${event.name}`}
-                      className="p-3 md:p-2 text-muted hover:text-accent-red transition-colors"
+                      type="button"
+                      onClick={() => setDraft(null)}
+                      className="px-4 py-2 rounded-lg text-muted hover:text-white transition-colors"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      Cancel
                     </button>
                   </div>
-                </li>
-              ))}
-            </ul>
+                </form>
+              )}
+
+              {loading ? (
+                <LoadingIndicator />
+              ) : loadFailed ? (
+                <div className="text-center py-20 text-accent-red">
+                  Could not load events. Refresh the page to try again.
+                </div>
+              ) : events.length === 0 ? (
+                <div className="text-center py-20 text-muted">
+                  No events yet. Create one to get started.
+                </div>
+              ) : (
+                <ul className="space-y-4">
+                  {events.map((event) => (
+                    <li
+                      key={event.id}
+                      className="rounded-lg bg-highlight-dark p-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                    >
+                      <div className="min-w-0">
+                        <h3 className="text-xl break-words">{event.name}</h3>
+                        {event.desc && (
+                          <p className="text-muted text-sm mt-1 break-words">
+                            {event.desc}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          onClick={() => onSelectEvent(event.id)}
+                          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-accent-purple hover:bg-accent-purple/80 text-highlight-darker font-medium transition-colors"
+                        >
+                          <Settings className="w-4 h-4" /> Manage
+                        </button>
+                        <button
+                          onClick={() => openForm(event)}
+                          aria-label={`Edit ${event.name}`}
+                          className="p-3 md:p-2 text-muted hover:text-white transition-colors"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => openDelete(event)}
+                          aria-label={`Delete ${event.name}`}
+                          className="p-3 md:p-2 text-muted hover:text-accent-red transition-colors"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
           )}
         </div>
       </div>
