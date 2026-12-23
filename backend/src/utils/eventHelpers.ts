@@ -59,6 +59,35 @@ export async function getContestMetadata(contestId: number) {
   };
 }
 
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+// recompute participant and group totals from the per contest scores
+export async function recalculateEventTotals(tx: Transaction, eventId: number) {
+  // 1. Update participant scores
+  await tx
+    .update(eventParticipants)
+    .set({
+      participantScore: sql`(
+        SELECT COALESCE(SUM(${eventContestsScore.contestScore}), 0)
+        FROM ${eventContestsScore}
+        WHERE ${eq(eventContestsScore.participantId, eventParticipants.id)}
+      )`,
+    })
+    .where(eq(eventParticipants.eventId, eventId));
+
+  // 2. Update group scores based on the new participant scores
+  await tx
+    .update(eventGroups)
+    .set({
+      groupScore: sql`(
+        SELECT COALESCE(SUM(${eventParticipants.participantScore}), 0)
+        FROM ${eventParticipants}
+        WHERE ${eq(eventParticipants.groupId, eventGroups.id)}
+      )`,
+    })
+    .where(eq(eventGroups.eventId, eventId));
+}
+
 export async function syncEventLeaderboard(contestId: number) {
   const [contest] = await db.select().from(eventContests).where(eq(eventContests.id, contestId)).limit(1);
 
@@ -132,26 +161,6 @@ export async function syncEventLeaderboard(contestId: number) {
       await tx.insert(eventContestsScore).values(scoresToInsert);
     }
 
-    // 1. Update participant scores
-    await tx.execute(sql`
-      UPDATE event_participants
-      SET participant_score = (
-        SELECT COALESCE(SUM(contest_score), 0)
-        FROM event_contests_score
-        WHERE event_contests_score.participant_id = event_participants.id
-      )
-      WHERE event_participants.event_id = ${contest.eventId}
-    `);
-
-    // 2. Update group scores based on the new participant scores
-    await tx.execute(sql`
-      UPDATE event_groups
-      SET group_score = (
-        SELECT COALESCE(SUM(participant_score), 0)
-        FROM event_participants
-        WHERE event_participants.group_id = event_groups.id
-      )
-      WHERE event_groups.event_id = ${contest.eventId}
-    `);
+    await recalculateEventTotals(tx, contest.eventId);
   });
 }

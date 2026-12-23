@@ -21,6 +21,7 @@ export const cruxMembers = new Set<string>([
   "Yash_Kejriwal",
   "Ellufino",
   "chicubed",
+  "Lazypanda26",
 ]);
 
 export const requireCruxMember: RequestHandler = async (

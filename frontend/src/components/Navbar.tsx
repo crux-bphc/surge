@@ -1,8 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { Menu } from "lucide-react";
 import { useState } from "react";
+import { useAuth } from "../context/AuthContext";
 
 export default function Navbar() {
+  const { user } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const toggleMobileMenu = () => {
@@ -79,6 +81,20 @@ export default function Navbar() {
               book_ribbon
             </span>
           </Link>
+          {user?.isCruxMember && (
+            <Link
+              to="/admin"
+              className="group transition-all duration-200 hover:scale-110"
+              activeProps={{
+                className:
+                  "group transition-all duration-200 hover:scale-110 active",
+              }}
+            >
+              <span className="material-symbols-outlined text-highlight-light group-hover:text-white transition-colors duration-200 [.active_&]:text-white [.active_&]:drop-shadow-lg">
+                admin_panel_settings
+              </span>
+            </Link>
+          )}
         </div>
 
         <div className="mb-4">
@@ -214,6 +230,24 @@ export default function Navbar() {
                 Resources
               </p>
             </Link>
+            {user?.isCruxMember && (
+              <Link
+                to="/admin"
+                className="group transition-all duration-200 hover:scale-110 flex gap-4 text-xl text-highlight-light items-center w-52"
+                activeProps={{
+                  className:
+                    "group transition-all duration-200 hover:scale-110 active",
+                }}
+                onClick={toggleMobileMenu}
+              >
+                <span className="!text-3xl material-symbols-outlined text-highlight-light group-hover:text-white transition-colors duration-200 [.active_&]:text-white [.active_&]:drop-shadow-lg">
+                  admin_panel_settings
+                </span>
+                <p className="[.active_&]:text-white [.active_&]:drop-shadow-lg">
+                  Admin
+                </p>
+              </Link>
+            )}
             <Link
               to="/profile"
               className="group transition-all duration-200 hover:scale-110 flex gap-4 text-xl text-highlight-light items-center w-52"
