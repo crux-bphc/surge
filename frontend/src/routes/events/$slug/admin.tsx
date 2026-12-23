@@ -280,7 +280,7 @@ const handleAddMemberToDraft = (e: React.SyntheticEvent) => {
   return (
     <div className="max-w-7xl m-auto space-y-8">
       <div className="pb-6 border-b border-highlight-dark">
-        <Link to="/admin" className="inline-flex items-center gap-1 text-muted hover:text-white transition-colors mb-4 text-sm">
+        <Link to="/events" search={{ view: "manage" }} className="inline-flex items-center gap-1 text-muted hover:text-white transition-colors mb-4 text-sm">
           <ArrowLeft className="w-4 h-4" /> All Events
         </Link>
         <h1 className="text-3xl font-bold break-words">
