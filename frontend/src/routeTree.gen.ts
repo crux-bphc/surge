@@ -17,14 +17,12 @@ import { Route as ResourceIndexRouteImport } from './routes/resource/index'
 import { Route as ProfileIndexRouteImport } from './routes/profile/index'
 import { Route as LeaderboardIndexRouteImport } from './routes/leaderboard/index'
 import { Route as EventsIndexRouteImport } from './routes/events/index'
-import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as ResourceSlugRouteImport } from './routes/resource/$slug'
 import { Route as ProfileSlugRouteImport } from './routes/profile/$slug'
 import { Route as LeaderboardSlugRouteImport } from './routes/leaderboard/$slug'
 import { Route as EventsSlugRouteImport } from './routes/events/$slug'
 import { Route as EventsSlugIndexRouteImport } from './routes/events/$slug/index'
 import { Route as EventsLeaderboardSlugRouteImport } from './routes/events/leaderboard.$slug'
-import { Route as EventsSlugAdminRouteImport } from './routes/events/$slug/admin'
 
 const WrappedRoute = WrappedRouteImport.update({
   id: '/wrapped',
@@ -66,11 +64,6 @@ const EventsIndexRoute = EventsIndexRouteImport.update({
   path: '/events/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AdminIndexRoute = AdminIndexRouteImport.update({
-  id: '/admin/',
-  path: '/admin/',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ResourceSlugRoute = ResourceSlugRouteImport.update({
   id: '/resource/$slug',
   path: '/resource/$slug',
@@ -101,11 +94,6 @@ const EventsLeaderboardSlugRoute = EventsLeaderboardSlugRouteImport.update({
   path: '/events/leaderboard/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
-const EventsSlugAdminRoute = EventsSlugAdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
-  getParentRoute: () => EventsSlugRoute,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -116,12 +104,10 @@ export interface FileRoutesByFullPath {
   '/leaderboard/$slug': typeof LeaderboardSlugRoute
   '/profile/$slug': typeof ProfileSlugRoute
   '/resource/$slug': typeof ResourceSlugRoute
-  '/admin': typeof AdminIndexRoute
   '/events': typeof EventsIndexRoute
   '/leaderboard': typeof LeaderboardIndexRoute
   '/profile': typeof ProfileIndexRoute
   '/resource': typeof ResourceIndexRoute
-  '/events/$slug/admin': typeof EventsSlugAdminRoute
   '/events/leaderboard/$slug': typeof EventsLeaderboardSlugRoute
   '/events/$slug/': typeof EventsSlugIndexRoute
 }
@@ -133,12 +119,10 @@ export interface FileRoutesByTo {
   '/leaderboard/$slug': typeof LeaderboardSlugRoute
   '/profile/$slug': typeof ProfileSlugRoute
   '/resource/$slug': typeof ResourceSlugRoute
-  '/admin': typeof AdminIndexRoute
   '/events': typeof EventsIndexRoute
   '/leaderboard': typeof LeaderboardIndexRoute
   '/profile': typeof ProfileIndexRoute
   '/resource': typeof ResourceIndexRoute
-  '/events/$slug/admin': typeof EventsSlugAdminRoute
   '/events/leaderboard/$slug': typeof EventsLeaderboardSlugRoute
   '/events/$slug': typeof EventsSlugIndexRoute
 }
@@ -152,12 +136,10 @@ export interface FileRoutesById {
   '/leaderboard/$slug': typeof LeaderboardSlugRoute
   '/profile/$slug': typeof ProfileSlugRoute
   '/resource/$slug': typeof ResourceSlugRoute
-  '/admin/': typeof AdminIndexRoute
   '/events/': typeof EventsIndexRoute
   '/leaderboard/': typeof LeaderboardIndexRoute
   '/profile/': typeof ProfileIndexRoute
   '/resource/': typeof ResourceIndexRoute
-  '/events/$slug/admin': typeof EventsSlugAdminRoute
   '/events/leaderboard/$slug': typeof EventsLeaderboardSlugRoute
   '/events/$slug/': typeof EventsSlugIndexRoute
 }
@@ -172,12 +154,10 @@ export interface FileRouteTypes {
     | '/leaderboard/$slug'
     | '/profile/$slug'
     | '/resource/$slug'
-    | '/admin'
     | '/events'
     | '/leaderboard'
     | '/profile'
     | '/resource'
-    | '/events/$slug/admin'
     | '/events/leaderboard/$slug'
     | '/events/$slug/'
   fileRoutesByTo: FileRoutesByTo
@@ -189,12 +169,10 @@ export interface FileRouteTypes {
     | '/leaderboard/$slug'
     | '/profile/$slug'
     | '/resource/$slug'
-    | '/admin'
     | '/events'
     | '/leaderboard'
     | '/profile'
     | '/resource'
-    | '/events/$slug/admin'
     | '/events/leaderboard/$slug'
     | '/events/$slug'
   id:
@@ -207,12 +185,10 @@ export interface FileRouteTypes {
     | '/leaderboard/$slug'
     | '/profile/$slug'
     | '/resource/$slug'
-    | '/admin/'
     | '/events/'
     | '/leaderboard/'
     | '/profile/'
     | '/resource/'
-    | '/events/$slug/admin'
     | '/events/leaderboard/$slug'
     | '/events/$slug/'
   fileRoutesById: FileRoutesById
@@ -226,7 +202,6 @@ export interface RootRouteChildren {
   LeaderboardSlugRoute: typeof LeaderboardSlugRoute
   ProfileSlugRoute: typeof ProfileSlugRoute
   ResourceSlugRoute: typeof ResourceSlugRoute
-  AdminIndexRoute: typeof AdminIndexRoute
   EventsIndexRoute: typeof EventsIndexRoute
   LeaderboardIndexRoute: typeof LeaderboardIndexRoute
   ProfileIndexRoute: typeof ProfileIndexRoute
@@ -292,13 +267,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EventsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/': {
-      id: '/admin/'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AdminIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/resource/$slug': {
       id: '/resource/$slug'
       path: '/resource/$slug'
@@ -341,23 +309,14 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EventsLeaderboardSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/events/$slug/admin': {
-      id: '/events/$slug/admin'
-      path: '/admin'
-      fullPath: '/events/$slug/admin'
-      preLoaderRoute: typeof EventsSlugAdminRouteImport
-      parentRoute: typeof EventsSlugRoute
-    }
   }
 }
 
 interface EventsSlugRouteChildren {
-  EventsSlugAdminRoute: typeof EventsSlugAdminRoute
   EventsSlugIndexRoute: typeof EventsSlugIndexRoute
 }
 
 const EventsSlugRouteChildren: EventsSlugRouteChildren = {
-  EventsSlugAdminRoute: EventsSlugAdminRoute,
   EventsSlugIndexRoute: EventsSlugIndexRoute,
 }
 
@@ -374,7 +333,6 @@ const rootRouteChildren: RootRouteChildren = {
   LeaderboardSlugRoute: LeaderboardSlugRoute,
   ProfileSlugRoute: ProfileSlugRoute,
   ResourceSlugRoute: ResourceSlugRoute,
-  AdminIndexRoute: AdminIndexRoute,
   EventsIndexRoute: EventsIndexRoute,
   LeaderboardIndexRoute: LeaderboardIndexRoute,
   ProfileIndexRoute: ProfileIndexRoute,
