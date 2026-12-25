@@ -4,21 +4,11 @@ import { useClickAway } from "@uidotdev/usehooks";
 import { Link, useSearch } from "@tanstack/react-router";
 import Dropdown from "./Dropdown";
 
-const LEVEL_OPTIONS = [
-  "Newbie",
-  "Pupil",
-  "Specialist",
-  "Expert",
-  "Candidate Master",
-  "Master",
-  "International Master",
-];
-
 type LeaderboardHeaderProps = {
   batches?: string[];
   groups?: string[];
   leaderboard: Leaderboard[];
-  path: "/leaderboard/" | "/leaderboard/$slug" | "/events/$slug" | "/events/" | "/events/leaderboard/$slug";
+  path: "/contest/$slug" | "/events/$slug" | "/events/" | "/events/leaderboard/$slug";
   title?: string;
   titleHighlight?: string;
   hideTitle?: boolean;
@@ -41,8 +31,7 @@ export default function LeaderboardHeader({
 }: LeaderboardHeaderProps) {
   const [input, setInput] = useState("");
   const [filteredNames, setFilteredNames] = useState<Leaderboard[]>([]);
-
-  const { batch, level, group, view } = useSearch({ from: path }) as any;
+  const { batch, group, view } = useSearch({ from: path }) as any;
 
   const searchRef = useClickAway<HTMLDivElement>(() => {
     setFilteredNames([]);
@@ -76,7 +65,6 @@ export default function LeaderboardHeader({
           </div>
         )}
         <div className="flex flex-col justify-between md:flex-row">
-          {/* Search Input and Results */}
           {!hideSearch && (
             <div
               ref={searchRef}
@@ -109,19 +97,17 @@ export default function LeaderboardHeader({
               </div>
             </div>
           )}
-
-          {/* Filters Section */}
           {!hideFilters && (
             <div
               className={`flex gap-4 z-20 ${
                 path === "/events/$slug" || path === "/events/leaderboard/$slug"
                   ? "w-auto ml-auto"
-                  : hideSearch
-                  ? "w-full md:w-auto md:ml-auto"
-                  : "w-full md:w-auto justify-between md:min-w-[22rem]"
+                  : groups
+                  ? "w-full md:w-auto justify-between md:min-w-[22rem]"
+                  : "w-full md:w-48 md:ml-auto"
               }`}
             >
-              {path === "/events/$slug" || path === "/events/leaderboard/$slug" || path === "/leaderboard/$slug" ? (
+              {path === "/events/$slug" || path === "/events/leaderboard/$slug" ? (
                 <Dropdown
                   options={["Global", "My Group", "Group Wise"]}
                   selectedValue={view || "Global"}
@@ -139,20 +125,12 @@ export default function LeaderboardHeader({
                     field="batch"
                     variant={variant === "small" ? "small" : "default"}
                   />
-                  {groups ? (
+                  {groups && (
                     <Dropdown
                       options={groups}
                       selectedValue={group}
                       placeholder="Filter by Group"
                       field="group"
-                      variant={variant === "small" ? "small" : "default"}
-                    />
-                  ) : (
-                    <Dropdown
-                      options={LEVEL_OPTIONS}
-                      selectedValue={level}
-                      placeholder="Filter by Level"
-                      field="level"
                       variant={variant === "small" ? "small" : "default"}
                     />
                   )}

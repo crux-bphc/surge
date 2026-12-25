@@ -68,9 +68,9 @@ export default function ContestCard({
 
   return (
     <Link
-      to="/leaderboard/$slug"
+      to="/contest/$slug"
       params={{ slug: id }}
-      search={{ batch: undefined, level: undefined, group: undefined }}
+      search={{ batch: undefined }}
       className="w-full md:w-[350px] rounded-lg flex shadow-md overflow-hidden hover:scale-[1.015] transition-transform duration-150"
     >
       <div

@@ -44,9 +44,9 @@ export default function RecentActivity({ handle }: { handle: string }) {
           return (
             <Link
               key={a.contestId}
-              to="/leaderboard/$slug"
+              to="/contest/$slug"
               params={{ slug: a.contestId.toString() }}
-              search={{ batch: undefined, level: undefined, group: undefined }}
+              search={{ batch: undefined}}
               className="min-w-[280px] rounded-lg flex shadow-md overflow-hidden hover:scale-[1.015] transition-transform duration-150"
             >
               <div className={`${color} text-white p-4 w-1/3`}>

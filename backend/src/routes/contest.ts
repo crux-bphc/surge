@@ -1,3 +1,6 @@
+import { db } from "../drizzle/db";
+import { userContests, users } from "../drizzle/schema";
+import { and, eq, isNotNull } from "drizzle-orm";
 import express from "express";
 import { Request, Response } from "express";
 import { Contest } from "../types/clist";
@@ -64,6 +67,47 @@ router.get("/upcoming", async (req: Request, res: Response) => {
   );
 
   res.send(upcomingContests);
+});
+
+router.get("/:contestId/standings", async (req: Request, res: Response) => {
+  const contestId = parseInt(req.params.contestId);
+  if (isNaN(contestId)) {
+    res.status(400).json({ message: "Invalid contest ID" });
+    return;
+  }
+
+  try {
+    const standings = await db
+      .select({
+        id: users.id,
+        name: users.name,
+        email: users.email,
+        cfHandle: users.cfHandle,
+        pfpUrl: users.pfpUrl,
+      })
+      .from(users)
+      .leftJoin(userContests, eq(users.id, userContests.userId))
+      .where(
+        and(
+          eq(userContests.contestId, contestId),
+          isNotNull(userContests.rank),
+          isNotNull(users.cfHandle)
+        )
+      )
+      .orderBy(userContests.rank);
+
+    const updatedStandings = standings
+      .filter((user) => user.email.endsWith("@hyderabad.bits-pilani.ac.in"))
+      .map(({ email, ...user }) => {
+        const match = email.match(/f(\d{4})/);
+        return { ...user, batch: match ? match[1] : null };
+      });
+
+    res.status(200).json(updatedStandings);
+  } catch (err) {
+    console.error(`error fetching contest standings: ${err}`);
+    res.status(500).json({ message: "Server error" });
+  }
 });
 
 export default router;
