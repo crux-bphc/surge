@@ -6,7 +6,7 @@ import passport from "passport";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import authRoutes from "./routes/auth";
 import accountRoutes from "./routes/account";
-import leaderboardRoutes from "./routes/leaderboard";
+// import leaderboardRoutes from "./routes/leaderboard";
 import profileRoutes from "./routes/profile";
 import contestRoutes from "./routes/contest";
 import potdRoutes from "./routes/potd";
@@ -150,7 +150,7 @@ app.get("/", (_req, res) => {
 
 app.use("/auth", authRoutes);
 app.use("/account", accountRoutes);
-app.use("/leaderboard", leaderboardRoutes);
+// app.use("/leaderboard", leaderboardRoutes);
 app.use("/profile", profileRoutes);
 app.use("/contest", contestRoutes);
 app.use("/potd", potdRoutes);

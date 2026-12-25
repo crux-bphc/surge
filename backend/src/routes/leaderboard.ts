@@ -1,3 +1,5 @@
+// this is not imported anywhere else like the wrapped route
+
 import { Router } from "express";
 import { db } from "../drizzle/db";
 import { userContests, users } from "../drizzle/schema";
