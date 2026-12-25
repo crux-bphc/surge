@@ -21,11 +21,12 @@ const fetchContests = async () => {
   try {
     const response = await fetch(
       BASE_URL +
-        `?limit=100&host__regex=${HOST_REGEX}&order_by=-start&username=${CLIST_USERNAME}&api_key=${CLIST_SECRET}`
+        `?limit=100&host__regex=${HOST_REGEX}&order_by=-start`,
+      { headers: { Authorization: `ApiKey ${CLIST_USERNAME}:${CLIST_SECRET}` } }
     );
 
     if (!response.ok) {
-      console.log("Error: Failed to fetch from CList API!");
+      console.log(`Error: Failed to fetch from CList API! (HTTP ${response.status})`);
       return;
     }
 
