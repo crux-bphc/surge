@@ -105,9 +105,21 @@ router.get("/codeforces/callback", async (req, res) => {
 // ---- Existing routes ----
 
 router.get("/logout", (req, res) => {
-  req.session.destroy(() => {
-    res.redirect(CLIENT_URL);
-  });
+  // Support both Passport (Google) and manual session (Codeforces OIDC) logouts.
+  if (req.logout) {
+    req.logout((err) => {
+      if (err) {
+        console.error("Passport logout error:", err);
+      }
+      (req.session as any).destroy(() => {
+        res.redirect(CLIENT_URL);
+      });
+    });
+  } else {
+    (req.session as any).destroy(() => {
+      res.redirect(CLIENT_URL);
+    });
+  }
 });
 
 router.get("/me", async (req, res) => {
