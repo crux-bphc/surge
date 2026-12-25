@@ -6,7 +6,6 @@ import passport from "passport";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import authRoutes from "./routes/auth";
 import accountRoutes from "./routes/account";
-// import leaderboardRoutes from "./routes/leaderboard";
 import profileRoutes from "./routes/profile";
 import contestRoutes from "./routes/contest";
 import potdRoutes from "./routes/potd";
