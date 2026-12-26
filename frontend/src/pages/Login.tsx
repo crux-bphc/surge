@@ -1,4 +1,8 @@
 export default function Login() {
+  // Read error query param from Codeforces OIDC callback (e.g. ?error=invalid_state)
+  const searchParams = new URLSearchParams(window.location.search);
+  const error = searchParams.get("error");
+
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-dark-background text-white flex items-center justify-center font-mono">
       <div className="absolute inset-0 z-0 text-gray-400 opacity-15 whitespace-pre-wrap text-[30px] px-4 select-none overflow-hidden">
@@ -15,9 +19,25 @@ export default function Login() {
           SURGE
         </h1>
         <p className="text-sm text-gray-300 mb-8">powered by CRUx</p>
+
+        {error && (
+          <p className="text-red-400 text-sm mb-4">
+            Login failed: {error.replace(/_/g, " ").toLowerCase()}
+          </p>
+        )}
+
         <a href={`${import.meta.env.VITE_API_BASE_URL}/auth/google`}>
           <button className="bg-gradient-to-br from-highlight-light to-accent-red text-white font-semibold px-6 py-3 rounded-lg shadow-md hover:scale-105 hover:shadow-lg transition hover:cursor-pointer">
             Login using Google
+          </button>
+        </a>
+
+        <a
+          href={`${import.meta.env.VITE_API_BASE_URL}/auth/codeforces`}
+          className="mt-4 block"
+        >
+          <button className="bg-[#1f4e79] hover:bg-[#2a6a9e] text-white font-semibold px-6 py-3 rounded-lg shadow-md hover:scale-105 hover:shadow-lg transition hover:cursor-pointer border border-white/10">
+            Login using Codeforces
           </button>
         </a>
       </div>
