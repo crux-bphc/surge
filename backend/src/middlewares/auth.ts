@@ -31,7 +31,9 @@ export const requireCruxMember: RequestHandler = async (
   res: Response,
   next: NextFunction
 ): Promise<void> => {
-  if (!req.isAuthenticated?.() || !req.user) {
+  const isAuthenticated =
+    req.isAuthenticated?.() || !!(req.session as any)?.userId;
+  if (!isAuthenticated || !req.user) {
     res
       .status(401)
       .json({ success: false, message: "Authentication required." });

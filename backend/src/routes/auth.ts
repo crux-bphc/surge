@@ -4,8 +4,12 @@ import dotenv from "dotenv";
 import {
   getCodeforcesAuthUrl,
   exchangeCodeForTokens,
-  findOrCreateCfUser,
+  linkCfUserFromOidc,
 } from "../strategies/codeforces";
+import {
+  fetchUserSubmissions,
+  fetchUserRatingChanges,
+} from "../controllers/codeforces";
 import crypto from "crypto";
 import { db } from "../drizzle/db";
 import { users } from "../drizzle/schema";
@@ -19,19 +23,10 @@ const CLIENT_URL = process.env.VITE_CLIENT_URL || "http://localhost:4173";
 
 console.log(CLIENT_URL);
 
-// In-memory state store for CSRF protection.
-// In production, consider using Redis for distributed deployments.
-const oauthStateStore = new Set<string>();
+const OAUTH_STATE_TTL_MS = 10 * 60 * 1000; // 10 min
 
-function storeState(state: string): void {
-  oauthStateStore.add(state);
-  setTimeout(() => oauthStateStore.delete(state), 10 * 60 * 1000); // 10 min TTL
-}
-
-function consumeState(state: string): boolean {
-  if (!oauthStateStore.has(state)) return false;
-  oauthStateStore.delete(state);
-  return true;
+function cfErrorRedirect(res: express.Response, error: string) {
+  return res.redirect(`${CLIENT_URL}/?cf_error=${encodeURIComponent(error)}`);
 }
 
 router.get(
@@ -49,11 +44,25 @@ router.get(
 
 // ---- Codeforces OIDC ----
 
-router.get("/codeforces", (_req, res) => {
+router.get("/codeforces", (req, res) => {
+  const userId = (req.user as any)?.id ?? (req.session as any)?.userId;
+  if (!userId) {
+    return cfErrorRedirect(res, "Please log in with Google first.");
+  }
+
   const state = crypto.randomBytes(16).toString("hex");
-  storeState(state);
-  const url = getCodeforcesAuthUrl(state);
-  res.redirect(url);
+  const session = req.session as any;
+  session.cfOauthState = state;
+  session.cfOauthStateExpiresAt = Date.now() + OAUTH_STATE_TTL_MS;
+
+  req.session.save((err) => {
+    if (err) {
+      console.error("Failed to save OAuth state to session:", err);
+      return cfErrorRedirect(res, "Failed to start Codeforces verification.");
+    }
+    const url = getCodeforcesAuthUrl(state);
+    return res.redirect(url);
+  });
 });
 
 router.get("/codeforces/callback", async (req, res) => {
@@ -64,46 +73,50 @@ router.get("/codeforces/callback", async (req, res) => {
   };
 
   if (error) {
-    return res.redirect(`${CLIENT_URL}/auth/codeforces?error=${error}`);
+    return cfErrorRedirect(res, error);
   }
 
   if (!code || !state) {
-    return res.redirect(
-      `${CLIENT_URL}/auth/codeforces?error=missing_code_or_state`
-    );
+    return cfErrorRedirect(res, "Missing authorization code or state.");
   }
 
-  if (!consumeState(state)) {
-    return res.redirect(`${CLIENT_URL}/auth/codeforces?error=invalid_state`);
+  const session = req.session as any;
+  const expectedState = session?.cfOauthState;
+  const expiresAt = session?.cfOauthStateExpiresAt;
+
+  // Consume state immediately so it cannot be replayed
+  delete session.cfOauthState;
+  delete session.cfOauthStateExpiresAt;
+
+  if (!expectedState || expectedState !== state || !expiresAt || Date.now() > expiresAt) {
+    return cfErrorRedirect(res, "Invalid or expired OAuth state. Please try again.");
+  }
+
+  const existingUserId = (req.user as any)?.id ?? session?.userId;
+  if (!existingUserId) {
+    return cfErrorRedirect(res, "Please log in with Google first.");
   }
 
   try {
     const payload = await exchangeCodeForTokens(code);
+    const user = await linkCfUserFromOidc(payload, existingUserId);
 
-    // If user is already authenticated via Google (Passport), link CF handle
-    // to that existing user. Otherwise create/find user by cfHandle (direct OIDC login).
-    const existingUserId =
-      (req.user as any)?.id ?? (req.session as any)?.userId;
-    const user = await findOrCreateCfUser(payload, existingUserId);
+    if (user.cfHandle && user.id) {
+      // Refresh user data with priority 1 (lower is more urgent), matching CE verification
+      await fetchUserSubmissions(user.cfHandle, user.id, 1);
+      await fetchUserRatingChanges(user.cfHandle, user.id, 1);
+    }
 
-    // Establish/refresh session (works for both Passport and OIDC users)
-    (req.session as any).userId = user.id;
     req.session.save((err) => {
       if (err) {
         console.error("Session save error:", err);
-        return res.redirect(
-          `${CLIENT_URL}/auth/codeforces?error=session_save_failed`
-        );
+        return cfErrorRedirect(res, "Failed to save session.");
       }
       return res.redirect(CLIENT_URL);
     });
   } catch (err: any) {
     console.error("Codeforces OIDC callback error:", err);
-    return res.redirect(
-      `${CLIENT_URL}/auth/codeforces?error=${encodeURIComponent(
-        err.message || "authentication_failed"
-      )}`
-    );
+    return cfErrorRedirect(res, err.message || "Codeforces verification failed.");
   }
 });
 

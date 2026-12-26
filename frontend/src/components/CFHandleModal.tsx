@@ -84,6 +84,21 @@ export default function CFHandleModal({ onSuccess }: CFHandleModalProps) {
   };
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const cfError = params.get("cf_error");
+    if (cfError) {
+      setError(cfError);
+      params.delete("cf_error");
+      const newSearch = params.toString();
+      const newUrl =
+        window.location.pathname +
+        (newSearch ? `?${newSearch}` : "") +
+        window.location.hash;
+      window.history.replaceState({}, "", newUrl);
+    }
+  }, []);
+
+  useEffect(() => {
     if (!timerActive) return;
     if (timeLeft <= 0) return;
 
@@ -155,7 +170,7 @@ export default function CFHandleModal({ onSuccess }: CFHandleModalProps) {
           <div className="space-y-3">
             <button
               onClick={verifyWithOIDC}
-              disabled={submitting || !handle.trim()}
+              disabled={submitting}
               className="bg-[#1f4e79] hover:bg-[#2a6a9e] text-white font-semibold px-6 py-3 rounded-lg shadow-md hover:scale-105 hover:shadow-lg transition w-full border border-white/10 flex items-center justify-center gap-2"
             >
               Verify with Codeforces OIDC

@@ -102,89 +102,41 @@ function verifyIdToken(idToken: string): CfIdTokenPayload {
 }
 
 /**
- * Finds an existing user by Codeforces handle or creates a new one.
- * Sets cfHandle, cfRating, and pfpUrl (from avatar) on the user record.
- *
- * If linkToUserId is provided (e.g. user already logged in via Google),
- * the Codeforces handle is linked to that existing user instead of
- * creating/looking up by cfHandle.
+ * Links a verified Codeforces handle from OIDC to an existing authenticated user.
+ * Updates cfHandle and cfRating while preserving Google profile fields (name, pfpUrl).
  */
-export async function findOrCreateCfUser(
+export async function linkCfUserFromOidc(
   payload: CfIdTokenPayload,
-  linkToUserId?: string
+  linkToUserId: string
 ): Promise<typeof users.$inferSelect> {
-  const { handle, rating, avatar } = payload;
+  const { handle, rating } = payload;
 
-  // Link Codeforces handle to an existing authenticated user
-  if (linkToUserId) {
-    // Check if this handle is already linked to a different account
-    const existing = await db
-      .select()
-      .from(users)
-      .where(eq(users.cfHandle, handle))
-      .limit(1)
-      .then((rows) => rows[0]);
-
-    if (existing && existing.id !== linkToUserId) {
-      throw new Error("This Codeforces handle is already linked to another account.");
-    }
-
-    const [updatedUser] = await db
-      .update(users)
-      .set({
-        cfHandle: handle,
-        cfRating: rating ?? null,
-        pfpUrl: avatar,
-        name: undefined,
-      })
-      .where(eq(users.id, linkToUserId))
-      .returning();
-
-    if (!updatedUser) {
-      throw new Error("User not found.");
-    }
-
-    return updatedUser;
-  }
-
-  // No existing session: find by cfHandle or create a new account
-  let user = await db
+  // Check if this handle is already linked to a different account
+  const existing = await db
     .select()
     .from(users)
     .where(eq(users.cfHandle, handle))
     .limit(1)
     .then((rows) => rows[0]);
 
-  if (!user) {
-    // No existing CF linkage; create a new user record.
-    // Email is required by schema but Codeforces OIDC does not provide it,
-    // so we use a placeholder derived from the handle.
-    const placeholderEmail = `${handle}@codeforces-oidc.local`;
-    const [newUser] = await db
-      .insert(users)
-      .values({
-        email: placeholderEmail,
-        name: handle,
-        pfpUrl: avatar,
-        cfHandle: handle,
-        cfRating: rating ?? null,
-      })
-      .returning();
-    user = newUser;
-  } else {
-    // Update cfHandle, cfRating, and pfpUrl in case they changed.
-    const [updatedUser] = await db
-      .update(users)
-      .set({
-        cfHandle: handle,
-        cfRating: rating ?? null,
-        pfpUrl: avatar,
-        name: user.name || handle,
-      })
-      .where(eq(users.id, user.id))
-      .returning();
-    user = updatedUser;
+  if (existing && existing.id !== linkToUserId) {
+    throw new Error(
+      "This Codeforces handle is already linked to another account."
+    );
   }
 
-  return user;
+  const [updatedUser] = await db
+    .update(users)
+    .set({
+      cfHandle: handle,
+      cfRating: rating ?? null,
+    })
+    .where(eq(users.id, linkToUserId))
+    .returning();
+
+  if (!updatedUser) {
+    throw new Error("User not found.");
+  }
+
+  return updatedUser;
 }
