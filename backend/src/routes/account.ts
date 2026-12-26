@@ -44,6 +44,7 @@ router.post("/check-verification", checkVerificationController);
 
 router.get("/:handle/ratings", async (req: Request, res: Response) => {
   const { handle } = req.params;
+  const cfHandle = Array.isArray(handle) ? handle[0] : handle;
 
   const from = parseInt(req.query.from as string) as number | undefined;
   const to = parseInt(req.query.to as string) as number | undefined;
@@ -52,7 +53,7 @@ router.get("/:handle/ratings", async (req: Request, res: Response) => {
     const user = await db
       .select()
       .from(users)
-      .where(eq(users.cfHandle, handle))
+      .where(eq(users.cfHandle, cfHandle))
       .then((users) => users[0]);
 
     if (!user) {
@@ -86,7 +87,7 @@ router.get("/:handle/ratings", async (req: Request, res: Response) => {
         ratingUpdateTimeSeconds: Math.floor(
           new Date(data.updateTime!).getTime() / 1000
         ),
-        handle,
+        handle: cfHandle,
         rank: data.rank!,
         oldRating: data.oldRating!,
         newRating: data.newRating!,
@@ -106,12 +107,13 @@ router.get("/:handle/ratings", async (req: Request, res: Response) => {
 
 router.get("/:handle/submissions", async (req: Request, res: Response) => {
   const { handle } = req.params;
+  const cfHandle = Array.isArray(handle) ? handle[0] : handle;
 
   try {
     const user = await db
       .select()
       .from(users)
-      .where(eq(users.cfHandle, handle))
+      .where(eq(users.cfHandle, cfHandle))
       .then((rows) => rows[0]);
 
     if (!user) {
@@ -150,12 +152,13 @@ router.get("/:handle/submissions", async (req: Request, res: Response) => {
 
 router.get("/:handle/solved", async (req: Request, res: Response) => {
   const { handle } = req.params;
+  const cfHandle = Array.isArray(handle) ? handle[0] : handle;
 
   try {
     const user = await db
       .select()
       .from(users)
-      .where(eq(users.cfHandle, handle))
+      .where(eq(users.cfHandle, cfHandle))
       .then((rows) => rows[0]);
 
     if (!user) {
