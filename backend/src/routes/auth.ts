@@ -79,9 +79,14 @@ router.get("/codeforces/callback", async (req, res) => {
 
   try {
     const payload = await exchangeCodeForTokens(code);
-    const user = await findOrCreateCfUser(payload);
 
-    // Establish session manually (no Passport).
+    // If user is already authenticated via Google (Passport), link CF handle
+    // to that existing user. Otherwise create/find user by cfHandle (direct OIDC login).
+    const existingUserId =
+      (req.user as any)?.id ?? (req.session as any)?.userId;
+    const user = await findOrCreateCfUser(payload, existingUserId);
+
+    // Establish/refresh session (works for both Passport and OIDC users)
     (req.session as any).userId = user.id;
     req.session.save((err) => {
       if (err) {

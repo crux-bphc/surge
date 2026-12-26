@@ -79,6 +79,10 @@ export default function CFHandleModal({ onSuccess }: CFHandleModalProps) {
     }
   };
 
+  const verifyWithOIDC = () => {
+    window.location.href = `${import.meta.env.VITE_API_BASE_URL}/auth/codeforces`;
+  };
+
   useEffect(() => {
     if (!timerActive) return;
     if (timeLeft <= 0) return;
@@ -144,19 +148,33 @@ export default function CFHandleModal({ onSuccess }: CFHandleModalProps) {
               onChange={(e) => setHandle(e.target.value)}
               disabled={submitting}
             />
+          <p className="text-sm text-gray-400 mb-4">
+            Choose a verification method:
+          </p>
+
+          <div className="space-y-3">
+            <button
+              onClick={verifyWithOIDC}
+              disabled={submitting || !handle.trim()}
+              className="bg-[#1f4e79] hover:bg-[#2a6a9e] text-white font-semibold px-6 py-3 rounded-lg shadow-md hover:scale-105 hover:shadow-lg transition w-full border border-white/10 flex items-center justify-center gap-2"
+            >
+              Verify with Codeforces OIDC
+            </button>
+
             <button
               onClick={startVerification}
-              className="bg-highlight-light hover:bg-highlight-dark border border-highlight-light text-white px-4 py-2 rounded w-full transition hover:cursor-pointer"
               disabled={submitting || !handle.trim()}
+              className="bg-highlight-light hover:bg-highlight-dark border border-highlight-light text-white font-semibold px-6 py-3 rounded-lg shadow-md hover:scale-105 hover:shadow-lg transition w-full flex items-center justify-center gap-2"
             >
               {submitting ? (
                 <span className="flex items-center justify-center gap-2">
                   <Loader className="w-4 h-4 animate-spin" /> Starting...
                 </span>
               ) : (
-                "Start Verification"
+                "Verify with Compilation Error"
               )}
             </button>
+          </div>
           </>
         ) : (
           <>

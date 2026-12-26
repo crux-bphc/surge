@@ -1,4 +1,4 @@
-import { sign, verify, JwtPayload, SignOptions, VerifyOptions } from "jsonwebtoken";
+import { verify, JwtPayload, VerifyOptions } from "jsonwebtoken";
 import { db } from "../drizzle/db";
 import { users } from "../drizzle/schema";
 import { eq } from "drizzle-orm";
@@ -104,13 +104,50 @@ function verifyIdToken(idToken: string): CfIdTokenPayload {
 /**
  * Finds an existing user by Codeforces handle or creates a new one.
  * Sets cfHandle, cfRating, and pfpUrl (from avatar) on the user record.
+ *
+ * If linkToUserId is provided (e.g. user already logged in via Google),
+ * the Codeforces handle is linked to that existing user instead of
+ * creating/looking up by cfHandle.
  */
 export async function findOrCreateCfUser(
-  payload: CfIdTokenPayload
+  payload: CfIdTokenPayload,
+  linkToUserId?: string
 ): Promise<typeof users.$inferSelect> {
-  const { handle, rating, avatar, sub } = payload;
+  const { handle, rating, avatar } = payload;
 
-  // Try to find existing user by cfHandle
+  // Link Codeforces handle to an existing authenticated user
+  if (linkToUserId) {
+    // Check if this handle is already linked to a different account
+    const existing = await db
+      .select()
+      .from(users)
+      .where(eq(users.cfHandle, handle))
+      .limit(1)
+      .then((rows) => rows[0]);
+
+    if (existing && existing.id !== linkToUserId) {
+      throw new Error("This Codeforces handle is already linked to another account.");
+    }
+
+    const [updatedUser] = await db
+      .update(users)
+      .set({
+        cfHandle: handle,
+        cfRating: rating ?? null,
+        pfpUrl: avatar,
+        name: undefined,
+      })
+      .where(eq(users.id, linkToUserId))
+      .returning();
+
+    if (!updatedUser) {
+      throw new Error("User not found.");
+    }
+
+    return updatedUser;
+  }
+
+  // No existing session: find by cfHandle or create a new account
   let user = await db
     .select()
     .from(users)
