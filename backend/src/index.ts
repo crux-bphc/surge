@@ -116,22 +116,54 @@ passport.deserializeUser(async (userId: string, done) => {
       .where(eq(users.id, userId))
       .limit(1)
       .then((rows) => rows[0]);
-    
+
     if (user) {
-      const userwithisCruxMemberProperty= {
+      const userwithisCruxMemberProperty = {
         ...user,
-        isCruxMember: cruxMembers.has(user.cfHandle ?? ''), 
+        isCruxMember: cruxMembers.has(user.cfHandle ?? ""),
       };
-      
+
       return done(null, userwithisCruxMemberProperty);
     }
     done(null, null);
-  } catch (error) {
+  } catch (error: any) {
     console.error("Error deserializing user:", error);
     done(new Error("Could not deserialize user"), null);
   }
-
 });
+
+/**
+ * Populate req.user for Codeforces OIDC users who authenticate via manual session
+ * (req.session.userId) rather than Passport. Passport's deserializeUser only runs
+ * when req.session.passport.user is set, which is the case for Google auth.
+ */
+function populateCfUserFromSession(
+  req: any,
+  _res: any,
+  next: any
+) {
+  if (!req.user && (req.session as any)?.userId) {
+    db.select()
+      .from(users)
+      .where(eq(users.id, (req.session as any).userId))
+      .limit(1)
+      .then((rows) => {
+        const user = rows[0];
+        if (user) {
+          req.user = {
+            ...user,
+            isCruxMember: cruxMembers.has(user.cfHandle ?? ""),
+          };
+        }
+        next();
+      })
+      .catch(next);
+  } else {
+    next();
+  }
+}
+
+app.use(populateCfUserFromSession);
 
 const limiter = rateLimit({
   windowMs: 1000,
