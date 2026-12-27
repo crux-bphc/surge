@@ -3,10 +3,6 @@ import { db } from "../drizzle/db";
 import { users } from "../drizzle/schema";
 import { eq } from "drizzle-orm";
 
-const CF_OIDC_CLIENT_ID = process.env.CF_OIDC_CLIENT_ID!;
-const CF_OIDC_CLIENT_SECRET = process.env.CF_OIDC_CLIENT_SECRET!;
-const CF_OIDC_CALLBACK_URL = process.env.CF_OIDC_CALLBACK_URL!;
-
 const CF_AUTHORIZATION_ENDPOINT = "https://codeforces.com/oauth/authorize";
 const CF_TOKEN_ENDPOINT = "https://codeforces.com/oauth/token";
 const CF_ISSUER = "https://codeforces.com";
@@ -17,8 +13,8 @@ const CF_ISSUER = "https://codeforces.com";
  */
 export function getCodeforcesAuthUrl(state: string): string {
   const params = new URLSearchParams({
-    client_id: CF_OIDC_CLIENT_ID,
-    redirect_uri: CF_OIDC_CALLBACK_URL,
+    client_id: process.env.CF_OIDC_CLIENT_ID!,
+    redirect_uri: process.env.CF_OIDC_CALLBACK_URL!,
     response_type: "code",
     scope: "openid",
     state,
@@ -49,11 +45,11 @@ export async function exchangeCodeForTokens(
       "Content-Type": "application/x-www-form-urlencoded",
     },
     body: new URLSearchParams({
-      client_id: CF_OIDC_CLIENT_ID,
-      client_secret: CF_OIDC_CLIENT_SECRET,
+      client_id: process.env.CF_OIDC_CLIENT_ID!,
+      client_secret: process.env.CF_OIDC_CLIENT_SECRET!,
       code,
       grant_type: "authorization_code",
-      redirect_uri: CF_OIDC_CALLBACK_URL,
+      redirect_uri: process.env.CF_OIDC_CALLBACK_URL!,
     }),
   });
 
@@ -86,11 +82,11 @@ export async function exchangeCodeForTokens(
 function verifyIdToken(idToken: string): CfIdTokenPayload {
   const payload = verify(
     idToken,
-    CF_OIDC_CLIENT_SECRET,
+    process.env.CF_OIDC_CLIENT_SECRET!,
     {
       algorithms: ["HS256"],
       issuer: CF_ISSUER,
-      audience: CF_OIDC_CLIENT_ID,
+      audience: process.env.CF_OIDC_CLIENT_ID!,
     } as VerifyOptions
   ) as CfIdTokenPayload;
 
