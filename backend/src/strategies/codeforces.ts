@@ -28,7 +28,6 @@ export function getCodeforcesAuthUrl(state: string): string {
 export interface CfIdTokenPayload extends JwtPayload {
   sub: string;
   handle: string;
-  avatar: string;
   rating: number;
 }
 

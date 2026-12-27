@@ -45,7 +45,7 @@ router.get(
 // ---- Codeforces OIDC ----
 
 router.get("/codeforces", (req, res) => {
-  const userId = (req.user as any)?.id ?? (req.session as any)?.userId;
+  const userId = (req.user as any)?.id;
   if (!userId) {
     return cfErrorRedirect(res, "Please log in with Google first.");
   }
@@ -92,7 +92,7 @@ router.get("/codeforces/callback", async (req, res) => {
     return cfErrorRedirect(res, "Invalid or expired OAuth state. Please try again.");
   }
 
-  const existingUserId = (req.user as any)?.id ?? session?.userId;
+  const existingUserId = (req.user as any)?.id;
   if (!existingUserId) {
     return cfErrorRedirect(res, "Please log in with Google first.");
   }
@@ -123,26 +123,18 @@ router.get("/codeforces/callback", async (req, res) => {
 // ---- Existing routes ----
 
 router.get("/logout", (req, res) => {
-  // Support both Passport (Google) and manual session (Codeforces OIDC) logouts.
-  if (req.logout) {
-    req.logout((err) => {
-      if (err) {
-        console.error("Passport logout error:", err);
-      }
-      (req.session as any).destroy(() => {
-        res.redirect(CLIENT_URL);
-      });
-    });
-  } else {
-    (req.session as any).destroy(() => {
+  req.logout((err) => {
+    if (err) {
+      console.error("Passport logout error:", err);
+    }
+    req.session.destroy(() => {
       res.redirect(CLIENT_URL);
     });
-  }
+  });
 });
 
 router.get("/me", async (req, res) => {
-  const userId =
-    (req.user as any)?.id ?? (req.session as any)?.userId;
+  const userId = (req.user as any)?.id;
   if (!userId) {
     return res.status(401).json({ user: null });
   }
