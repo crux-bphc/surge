@@ -54,7 +54,7 @@ router.post("/", requireCruxMember, async (req, res) => {
 
 // update event name and description
 router.put("/:id", requireCruxMember, async (req, res) => {
-  const id = parseInt(req.params.id);
+  const id = parseInt(Array.isArray(req.params.id) ? req.params.id[0] : req.params.id);
   if (isNaN(id)) {
     res.status(400).json({ message: "invalid id" });
     return;
@@ -79,7 +79,7 @@ router.put("/:id", requireCruxMember, async (req, res) => {
 
 // delete event (cascades to its contests, groups, participants and scores)
 router.delete("/:id", requireCruxMember, async (req, res) => {
-  const id = parseInt(req.params.id);
+  const id = parseInt(Array.isArray(req.params.id) ? req.params.id[0] : req.params.id);
   if (isNaN(id)) {
     res.status(400).json({ message: "invalid id" });
     return;
@@ -350,7 +350,7 @@ router.get("/contest/:contestId/leaderboard", async (req, res) => {
 
 // get all groups and members for an event
 router.get("/:id/groups", requireCruxMember, async (req, res) => {
-  const eventId = parseInt(req.params.id);
+  const eventId = parseInt(Array.isArray(req.params.id) ? req.params.id[0] : req.params.id);
   if (isNaN(eventId)) {
     res.status(400).json({ message: "invalid id" });
     return;
@@ -383,7 +383,7 @@ router.get("/:id/groups", requireCruxMember, async (req, res) => {
 
 // participants who are in the event without a group
 router.get("/:id/participants", requireCruxMember, async (req, res) => {
-  const eventId = parseInt(req.params.id);
+  const eventId = parseInt(Array.isArray(req.params.id) ? req.params.id[0] : req.params.id);
   if (isNaN(eventId)) {
     res.status(400).json({ message: "invalid id" });
     return;
@@ -409,7 +409,7 @@ router.get("/:id/participants", requireCruxMember, async (req, res) => {
 
 // add participants to an event without putting them in a group
 router.post("/:id/participants", requireCruxMember, async (req, res) => {
-  const eventId = parseInt(req.params.id);
+  const eventId = parseInt(Array.isArray(req.params.id) ? req.params.id[0] : req.params.id);
   const { members } = req.body ?? {}; // array of emails
   if (isNaN(eventId) || !Array.isArray(members) || !members.every((m) => typeof m === "string")) {
     res.status(400).json({ message: "invalid input" });
@@ -451,7 +451,9 @@ router.post(
   "/contest/:contestId/sync",
   requireCruxMember,
   async (req, res) => {
-    const contestId = parseInt(req.params.contestId);
+    const contestId = parseInt(
+      Array.isArray(req.params.contestId) ? req.params.contestId[0] : req.params.contestId
+    );
     if (isNaN(contestId)) {
       res.status(400).json({ message: "invalid id" });
       return;
@@ -562,7 +564,9 @@ router.post("/groups", requireCruxMember, async (req, res) => {
 
 // update group name and add new members
 router.put("/groups/:groupId", requireCruxMember, async (req, res) => {
-  const groupId = parseInt(req.params.groupId);
+  const groupId = parseInt(
+    Array.isArray(req.params.groupId) ? req.params.groupId[0] : req.params.groupId
+  );
   const { name, members, eventId } = req.body;
   
   if (isNaN(groupId) || !eventId || !name || !Array.isArray(members)) {
@@ -606,7 +610,9 @@ router.put("/groups/:groupId", requireCruxMember, async (req, res) => {
 
 // remove individual participant from event
 router.delete("/participants/:participantId", requireCruxMember, async (req, res) => {
-  const participantId = parseInt(req.params.participantId);
+  const participantId = parseInt(
+    Array.isArray(req.params.participantId) ? req.params.participantId[0] : req.params.participantId
+  );
   if (isNaN(participantId)) {
     res.status(400).json({ message: "invalid id" });
     return;
@@ -622,7 +628,9 @@ router.delete("/participants/:participantId", requireCruxMember, async (req, res
 
 // delete group only (members stay in event but become unassigned)
 router.delete("/groups/:groupId", requireCruxMember, async (req, res) => {
-  const groupId = parseInt(req.params.groupId);
+  const groupId = parseInt(
+    Array.isArray(req.params.groupId) ? req.params.groupId[0] : req.params.groupId
+  );
   if (isNaN(groupId)) {
     res.status(400).json({ message: "Invalid group ID" });
     return;
@@ -639,7 +647,9 @@ router.delete("/groups/:groupId", requireCruxMember, async (req, res) => {
 
 // delete contest from event
 router.delete("/contest/:contestId", requireCruxMember, async (req, res) => {
-  const contestId = parseInt(req.params.contestId);
+  const contestId = parseInt(
+    Array.isArray(req.params.contestId) ? req.params.contestId[0] : req.params.contestId
+  );
   if (isNaN(contestId)) {
     res.status(400).json({ message: "Invalid id" });
     return;

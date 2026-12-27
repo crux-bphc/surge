@@ -116,24 +116,23 @@ passport.deserializeUser(async (userId: string, done) => {
       .where(eq(users.id, userId))
       .limit(1)
       .then((rows) => rows[0]);
-    
+
     if (user) {
-      const userwithisCruxMemberProperty= {
+      const userwithisCruxMemberProperty = {
         ...user,
-        isCruxMember: cruxMembers.has(user.cfHandle ?? ''), 
+        isCruxMember: cruxMembers.has(user.cfHandle ?? ""),
       };
-      
+
       return done(null, userwithisCruxMemberProperty);
     }
     done(null, null);
-  } catch (error) {
+  } catch (error: any) {
     console.error("Error deserializing user:", error);
     done(new Error("Could not deserialize user"), null);
   }
-
 });
 
-const limiter = rateLimit({
+ const limiter = rateLimit({
   windowMs: 1000,
   limit: 25,
   standardHeaders: "draft-8", // draft-6: `RateLimit-*` headers; draft-7 & draft-8: combined `RateLimit` header
