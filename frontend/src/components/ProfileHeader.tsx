@@ -18,8 +18,8 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
         <span className="text-yellow-400">⭐</span>
         <span className="text-white ml-2">Rating: {cfRating}</span>
       </div>
-      <div className="rounded-full px-4 py-2 border border-red-500">
-        <span className="text-red-400">🔥</span>
+      <div className="rounded-full px-4 py-2 border border-orange-500">
+        <span className="text-orange-400">🔥</span>
         <span className="text-white ml-2">
           Rank: {getRatingLevel(cfRating)}
         </span>
