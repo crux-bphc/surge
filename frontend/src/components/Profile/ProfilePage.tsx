@@ -1,7 +1,9 @@
 import axios from "axios";
+import { LogOut } from "lucide-react";
 import { useEffect, useState } from "react";
 import LoadingIndicator from "../../components/LoadingIndicator";
 import StreakHeatmap from "../../components/StreakHeatMap";
+import { useAuth } from "../../context/AuthContext";
 import type { User } from "../../types/User";
 import { toTitleCase } from "../../utils";
 import ProblemRatingBar from "./ProblemRatingsBar";
@@ -12,9 +14,11 @@ import RatingGraph from "./RatingGraph";
 import TagPieChart from "./TagPieChart";
 
 export default function ProfilePage({ slug }: { slug?: string }) {
+  const { user, logout } = useAuth();
   const [profile, setProfile] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   useEffect(() => {
     axios
@@ -41,6 +45,17 @@ export default function ProfilePage({ slug }: { slug?: string }) {
       </div>
     );
 
+  const isOwner = !slug || user?.email === profile?.email;
+
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await logout();
+    } finally {
+      setLoggingOut(false);
+    }
+  };
+
   return (
     <div className="min-h-screen text-white">
       <div className="max-w-7xl mx-auto">
@@ -53,10 +68,23 @@ export default function ProfilePage({ slug }: { slug?: string }) {
                 <span className="text-highlight-lighter">Profile</span>
               </h1>
             </div>
-            <ProfileHeader
-              cfRating={profile?.cfRating}
-              className="hidden md:flex"
-            />
+            <div className="flex items-center gap-4">
+              <ProfileHeader
+                cfRating={profile?.cfRating}
+                className="hidden md:flex"
+              />
+              {isOwner && (
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  disabled={loggingOut}
+                  className="flex items-center gap-2 rounded-full px-4 py-2 border border-red-500 text-white hover:bg-red-500/20 transition-colors hover:cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <LogOut className="w-4 h-4 text-red-400" />
+                  <span>{loggingOut ? "Logging out..." : "Log Out"}</span>
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
