@@ -2,9 +2,18 @@ import express from "express";
 import type { Request, Response } from "express";
 import { requireAuth } from "../middlewares/auth";
 import { getUserByHandle } from "../utils/users";
-import { users } from "../drizzle/schema";
+import {
+  cfUserStats,
+  eventParticipants,
+  potdSolves,
+  submissions,
+  userContests,
+  users,
+  wrapped25,
+} from "../drizzle/schema";
 import { eq } from "drizzle-orm";
 import { db } from "../drizzle/db";
+import { recalculateEventTotals } from "../utils/eventHelpers";
 
 const router = express.Router();
 
@@ -99,6 +108,98 @@ router.patch("/edit", async (req: Request, res: Response) => {
       return;
     }
 
+    res.status(500).json({ success: false, message: "Internal server error." });
+  }
+});
+
+router.post("/unlink-cf", async (req: Request, res: Response) => {
+  try {
+    const authenticatedUser = req.user as typeof users.$inferSelect;
+    const { id } = authenticatedUser;
+
+    const [updatedUser] = await db.transaction(async (tx) => {
+      await tx.delete(submissions).where(eq(submissions.userId, id));
+      await tx.delete(userContests).where(eq(userContests.userId, id));
+      await tx.delete(cfUserStats).where(eq(cfUserStats.userId, id));
+
+      return tx
+        .update(users)
+        .set({ cfHandle: null, cfRating: null })
+        .where(eq(users.id, id))
+        .returning();
+    });
+
+    if (!updatedUser) {
+      res.status(404).json({ success: false, message: "User not found." });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Codeforces handle unlinked. Please verify your handle.",
+      user: { ...updatedUser, isCruxMember: false },
+    });
+  } catch (err: any) {
+    console.error("Failed to unlink CF handle:", err);
+    res.status(500).json({ success: false, message: "Internal server error." });
+  }
+});
+
+router.delete("/", async (req: Request, res: Response) => {
+  try {
+    const authenticatedUser = req.user as typeof users.$inferSelect;
+    const { id } = authenticatedUser;
+
+    const deleted = await db.transaction(async (tx) => {
+      const affectedEvents = await tx
+        .selectDistinct({ eventId: eventParticipants.eventId })
+        .from(eventParticipants)
+        .where(eq(eventParticipants.userId, id));
+
+      await tx.delete(eventParticipants).where(eq(eventParticipants.userId, id));
+
+      for (const { eventId } of affectedEvents) {
+        await recalculateEventTotals(tx, eventId);
+      }
+
+      await tx.delete(submissions).where(eq(submissions.userId, id));
+      await tx.delete(userContests).where(eq(userContests.userId, id));
+      await tx.delete(potdSolves).where(eq(potdSolves.userId, id));
+      await tx.delete(cfUserStats).where(eq(cfUserStats.userId, id));
+      await tx.delete(wrapped25).where(eq(wrapped25.userId, id));
+
+      const [deletedUser] = await tx
+        .delete(users)
+        .where(eq(users.id, id))
+        .returning({ id: users.id });
+
+      return deletedUser;
+    });
+
+    if (!deleted) {
+      res.status(404).json({ success: false, message: "User not found." });
+      return;
+    }
+
+    req.logout((logoutErr) => {
+      if (logoutErr) {
+        console.error("Passport logout error after account deletion:", logoutErr);
+      }
+      req.session.destroy((destroyErr) => {
+        if (destroyErr) {
+          console.error("Session destroy error after account deletion:", destroyErr);
+        }
+        res.clearCookie("connect.sid", {
+          path: "/",
+          httpOnly: true,
+          sameSite: "lax",
+          secure: process.env.NODE_ENV === "production",
+        });
+        res.status(200).json({ success: true, message: "Account deleted successfully." });
+      });
+    });
+  } catch (err: any) {
+    console.error("Failed to delete account:", err);
     res.status(500).json({ success: false, message: "Internal server error." });
   }
 });
