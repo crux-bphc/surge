@@ -121,6 +121,13 @@ router.get("/codeforces/callback", async (req, res) => {
 });
 
 // ---- Existing routes ----
+const clearSessionCookie = (res: express.Response) => {
+  res.clearCookie("connect.sid", {
+    path: "/",
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+  });
+};
 
 router.get("/logout", (req, res) => {
   req.logout((err) => {
@@ -128,7 +135,27 @@ router.get("/logout", (req, res) => {
       console.error("Passport logout error:", err);
     }
     req.session.destroy(() => {
+      clearSessionCookie(res);
       res.redirect(CLIENT_URL);
+    });
+  });
+});
+
+router.post("/logout", (req, res) => {
+  req.logout((err) => {
+    if (err) {
+      console.error("Passport logout error:", err);
+      res.status(500).json({ success: false, message: "Logout failed" });
+      return;
+    }
+    req.session.destroy((destroyErr) => {
+      if (destroyErr) {
+        console.error("Session destroy error:", destroyErr);
+        res.status(500).json({ success: false, message: "Logout failed" });
+        return;
+      }
+      clearSessionCookie(res);
+      res.status(200).json({ success: true });
     });
   });
 });
