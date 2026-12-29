@@ -152,9 +152,7 @@ router.delete("/", async (req: Request, res: Response) => {
 
     const deleted = await db.transaction(async (tx) => {
       const affectedEvents = await tx
-        .selectDistinctOn([eventParticipants.eventId], {
-          eventId: eventParticipants.eventId,
-        })
+        .selectDistinct({ eventId: eventParticipants.eventId })
         .from(eventParticipants)
         .where(eq(eventParticipants.userId, id));
 
@@ -191,7 +189,12 @@ router.delete("/", async (req: Request, res: Response) => {
         if (destroyErr) {
           console.error("Session destroy error after account deletion:", destroyErr);
         }
-        res.clearCookie("connect.sid");
+        res.clearCookie("connect.sid", {
+          path: "/",
+          httpOnly: true,
+          sameSite: "lax",
+          secure: process.env.NODE_ENV === "production",
+        });
         res.status(200).json({ success: true, message: "Account deleted successfully." });
       });
     });
