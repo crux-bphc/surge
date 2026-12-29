@@ -4,7 +4,7 @@ import type { User } from "../types/User";
 type AuthContextType = {
   user: User | null;
   loading: boolean;
-  logout: () => void;
+  logout: () => Promise<void>;
   setUser: (user: User | null) => void;
 };
 
@@ -21,14 +21,16 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const logout = async () => {
     try {
-      await fetch(`${import.meta.env.VITE_API_BASE_URL}/auth/logout`, {
+      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/auth/logout`, {
         method: "POST",
         credentials: "include",
       });
+      if (!res.ok) {
+        throw new Error(`Logout failed with status ${res.status}`);
+      }
+      setUser(null);
     } catch (error) {
       console.error("Logout error:", error);
-    } finally {
-      setUser(null);
     }
   };
 
