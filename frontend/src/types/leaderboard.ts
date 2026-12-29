@@ -3,7 +3,6 @@ export type Leaderboard = {
   name: string;
   email: string;
   cfHandle: string;
-  cfRating: number;
   pfpUrl: string;
   batch: string;
   rank?: number;

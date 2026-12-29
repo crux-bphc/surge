@@ -9,29 +9,23 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as WrappedRouteImport } from './routes/wrapped'
-import { Route as StatsRouteImport } from './routes/stats'
-import { Route as PotdRouteImport } from './routes/potd'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ResourceIndexRouteImport } from './routes/resource/index'
-import { Route as ProfileIndexRouteImport } from './routes/profile/index'
-import { Route as LeaderboardIndexRouteImport } from './routes/leaderboard/index'
+import { Route as PotdRouteImport } from './routes/potd'
+import { Route as StatsRouteImport } from './routes/stats'
+import { Route as WrappedRouteImport } from './routes/wrapped'
+import { Route as ContestSlugRouteImport } from './routes/contest/$slug'
 import { Route as EventsIndexRouteImport } from './routes/events/index'
-import { Route as ResourceSlugRouteImport } from './routes/resource/$slug'
-import { Route as ProfileSlugRouteImport } from './routes/profile/$slug'
-import { Route as LeaderboardSlugRouteImport } from './routes/leaderboard/$slug'
 import { Route as EventsSlugRouteImport } from './routes/events/$slug'
+import { Route as ProfileIndexRouteImport } from './routes/profile/index'
+import { Route as ProfileSlugRouteImport } from './routes/profile/$slug'
+import { Route as ResourceIndexRouteImport } from './routes/resource/index'
+import { Route as ResourceSlugRouteImport } from './routes/resource/$slug'
 import { Route as EventsSlugIndexRouteImport } from './routes/events/$slug/index'
 import { Route as EventsLeaderboardSlugRouteImport } from './routes/events/leaderboard.$slug'
 
-const WrappedRoute = WrappedRouteImport.update({
-  id: '/wrapped',
-  path: '/wrapped',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const StatsRoute = StatsRouteImport.update({
-  id: '/stats',
-  path: '/stats',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PotdRoute = PotdRouteImport.update({
@@ -39,24 +33,19 @@ const PotdRoute = PotdRouteImport.update({
   path: '/potd',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const StatsRoute = StatsRouteImport.update({
+  id: '/stats',
+  path: '/stats',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ResourceIndexRoute = ResourceIndexRouteImport.update({
-  id: '/resource/',
-  path: '/resource/',
+const WrappedRoute = WrappedRouteImport.update({
+  id: '/wrapped',
+  path: '/wrapped',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ProfileIndexRoute = ProfileIndexRouteImport.update({
-  id: '/profile/',
-  path: '/profile/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LeaderboardIndexRoute = LeaderboardIndexRouteImport.update({
-  id: '/leaderboard/',
-  path: '/leaderboard/',
+const ContestSlugRoute = ContestSlugRouteImport.update({
+  id: '/contest/$slug',
+  path: '/contest/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EventsIndexRoute = EventsIndexRouteImport.update({
@@ -64,9 +53,14 @@ const EventsIndexRoute = EventsIndexRouteImport.update({
   path: '/events/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ResourceSlugRoute = ResourceSlugRouteImport.update({
-  id: '/resource/$slug',
-  path: '/resource/$slug',
+const EventsSlugRoute = EventsSlugRouteImport.update({
+  id: '/events/$slug',
+  path: '/events/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProfileIndexRoute = ProfileIndexRouteImport.update({
+  id: '/profile/',
+  path: '/profile/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProfileSlugRoute = ProfileSlugRouteImport.update({
@@ -74,14 +68,14 @@ const ProfileSlugRoute = ProfileSlugRouteImport.update({
   path: '/profile/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LeaderboardSlugRoute = LeaderboardSlugRouteImport.update({
-  id: '/leaderboard/$slug',
-  path: '/leaderboard/$slug',
+const ResourceIndexRoute = ResourceIndexRouteImport.update({
+  id: '/resource/',
+  path: '/resource/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const EventsSlugRoute = EventsSlugRouteImport.update({
-  id: '/events/$slug',
-  path: '/events/$slug',
+const ResourceSlugRoute = ResourceSlugRouteImport.update({
+  id: '/resource/$slug',
+  path: '/resource/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EventsSlugIndexRoute = EventsSlugIndexRouteImport.update({
@@ -100,14 +94,13 @@ export interface FileRoutesByFullPath {
   '/potd': typeof PotdRoute
   '/stats': typeof StatsRoute
   '/wrapped': typeof WrappedRoute
+  '/contest/$slug': typeof ContestSlugRoute
   '/events/$slug': typeof EventsSlugRouteWithChildren
-  '/leaderboard/$slug': typeof LeaderboardSlugRoute
   '/profile/$slug': typeof ProfileSlugRoute
   '/resource/$slug': typeof ResourceSlugRoute
-  '/events': typeof EventsIndexRoute
-  '/leaderboard': typeof LeaderboardIndexRoute
-  '/profile': typeof ProfileIndexRoute
-  '/resource': typeof ResourceIndexRoute
+  '/events/': typeof EventsIndexRoute
+  '/profile/': typeof ProfileIndexRoute
+  '/resource/': typeof ResourceIndexRoute
   '/events/leaderboard/$slug': typeof EventsLeaderboardSlugRoute
   '/events/$slug/': typeof EventsSlugIndexRoute
 }
@@ -116,11 +109,10 @@ export interface FileRoutesByTo {
   '/potd': typeof PotdRoute
   '/stats': typeof StatsRoute
   '/wrapped': typeof WrappedRoute
-  '/leaderboard/$slug': typeof LeaderboardSlugRoute
+  '/contest/$slug': typeof ContestSlugRoute
   '/profile/$slug': typeof ProfileSlugRoute
   '/resource/$slug': typeof ResourceSlugRoute
   '/events': typeof EventsIndexRoute
-  '/leaderboard': typeof LeaderboardIndexRoute
   '/profile': typeof ProfileIndexRoute
   '/resource': typeof ResourceIndexRoute
   '/events/leaderboard/$slug': typeof EventsLeaderboardSlugRoute
@@ -132,12 +124,11 @@ export interface FileRoutesById {
   '/potd': typeof PotdRoute
   '/stats': typeof StatsRoute
   '/wrapped': typeof WrappedRoute
+  '/contest/$slug': typeof ContestSlugRoute
   '/events/$slug': typeof EventsSlugRouteWithChildren
-  '/leaderboard/$slug': typeof LeaderboardSlugRoute
   '/profile/$slug': typeof ProfileSlugRoute
   '/resource/$slug': typeof ResourceSlugRoute
   '/events/': typeof EventsIndexRoute
-  '/leaderboard/': typeof LeaderboardIndexRoute
   '/profile/': typeof ProfileIndexRoute
   '/resource/': typeof ResourceIndexRoute
   '/events/leaderboard/$slug': typeof EventsLeaderboardSlugRoute
@@ -150,14 +141,13 @@ export interface FileRouteTypes {
     | '/potd'
     | '/stats'
     | '/wrapped'
+    | '/contest/$slug'
     | '/events/$slug'
-    | '/leaderboard/$slug'
     | '/profile/$slug'
     | '/resource/$slug'
-    | '/events'
-    | '/leaderboard'
-    | '/profile'
-    | '/resource'
+    | '/events/'
+    | '/profile/'
+    | '/resource/'
     | '/events/leaderboard/$slug'
     | '/events/$slug/'
   fileRoutesByTo: FileRoutesByTo
@@ -166,11 +156,10 @@ export interface FileRouteTypes {
     | '/potd'
     | '/stats'
     | '/wrapped'
-    | '/leaderboard/$slug'
+    | '/contest/$slug'
     | '/profile/$slug'
     | '/resource/$slug'
     | '/events'
-    | '/leaderboard'
     | '/profile'
     | '/resource'
     | '/events/leaderboard/$slug'
@@ -181,12 +170,11 @@ export interface FileRouteTypes {
     | '/potd'
     | '/stats'
     | '/wrapped'
+    | '/contest/$slug'
     | '/events/$slug'
-    | '/leaderboard/$slug'
     | '/profile/$slug'
     | '/resource/$slug'
     | '/events/'
-    | '/leaderboard/'
     | '/profile/'
     | '/resource/'
     | '/events/leaderboard/$slug'
@@ -198,12 +186,11 @@ export interface RootRouteChildren {
   PotdRoute: typeof PotdRoute
   StatsRoute: typeof StatsRoute
   WrappedRoute: typeof WrappedRoute
+  ContestSlugRoute: typeof ContestSlugRoute
   EventsSlugRoute: typeof EventsSlugRouteWithChildren
-  LeaderboardSlugRoute: typeof LeaderboardSlugRoute
   ProfileSlugRoute: typeof ProfileSlugRoute
   ResourceSlugRoute: typeof ResourceSlugRoute
   EventsIndexRoute: typeof EventsIndexRoute
-  LeaderboardIndexRoute: typeof LeaderboardIndexRoute
   ProfileIndexRoute: typeof ProfileIndexRoute
   ResourceIndexRoute: typeof ResourceIndexRoute
   EventsLeaderboardSlugRoute: typeof EventsLeaderboardSlugRoute
@@ -211,18 +198,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/wrapped': {
-      id: '/wrapped'
-      path: '/wrapped'
-      fullPath: '/wrapped'
-      preLoaderRoute: typeof WrappedRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/stats': {
-      id: '/stats'
-      path: '/stats'
-      fullPath: '/stats'
-      preLoaderRoute: typeof StatsRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/potd': {
@@ -232,46 +212,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PotdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/stats': {
+      id: '/stats'
+      path: '/stats'
+      fullPath: '/stats'
+      preLoaderRoute: typeof StatsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/resource/': {
-      id: '/resource/'
-      path: '/resource'
-      fullPath: '/resource'
-      preLoaderRoute: typeof ResourceIndexRouteImport
+    '/wrapped': {
+      id: '/wrapped'
+      path: '/wrapped'
+      fullPath: '/wrapped'
+      preLoaderRoute: typeof WrappedRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/profile/': {
-      id: '/profile/'
-      path: '/profile'
-      fullPath: '/profile'
-      preLoaderRoute: typeof ProfileIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/leaderboard/': {
-      id: '/leaderboard/'
-      path: '/leaderboard'
-      fullPath: '/leaderboard'
-      preLoaderRoute: typeof LeaderboardIndexRouteImport
+    '/contest/$slug': {
+      id: '/contest/$slug'
+      path: '/contest/$slug'
+      fullPath: '/contest/$slug'
+      preLoaderRoute: typeof ContestSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/events/': {
       id: '/events/'
       path: '/events'
-      fullPath: '/events'
+      fullPath: '/events/'
       preLoaderRoute: typeof EventsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/resource/$slug': {
-      id: '/resource/$slug'
-      path: '/resource/$slug'
-      fullPath: '/resource/$slug'
-      preLoaderRoute: typeof ResourceSlugRouteImport
+    '/events/$slug': {
+      id: '/events/$slug'
+      path: '/events/$slug'
+      fullPath: '/events/$slug'
+      preLoaderRoute: typeof EventsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/profile/': {
+      id: '/profile/'
+      path: '/profile'
+      fullPath: '/profile/'
+      preLoaderRoute: typeof ProfileIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/profile/$slug': {
@@ -281,18 +261,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfileSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/leaderboard/$slug': {
-      id: '/leaderboard/$slug'
-      path: '/leaderboard/$slug'
-      fullPath: '/leaderboard/$slug'
-      preLoaderRoute: typeof LeaderboardSlugRouteImport
+    '/resource/': {
+      id: '/resource/'
+      path: '/resource'
+      fullPath: '/resource/'
+      preLoaderRoute: typeof ResourceIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/events/$slug': {
-      id: '/events/$slug'
-      path: '/events/$slug'
-      fullPath: '/events/$slug'
-      preLoaderRoute: typeof EventsSlugRouteImport
+    '/resource/$slug': {
+      id: '/resource/$slug'
+      path: '/resource/$slug'
+      fullPath: '/resource/$slug'
+      preLoaderRoute: typeof ResourceSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/events/$slug/': {
@@ -329,12 +309,11 @@ const rootRouteChildren: RootRouteChildren = {
   PotdRoute: PotdRoute,
   StatsRoute: StatsRoute,
   WrappedRoute: WrappedRoute,
+  ContestSlugRoute: ContestSlugRoute,
   EventsSlugRoute: EventsSlugRouteWithChildren,
-  LeaderboardSlugRoute: LeaderboardSlugRoute,
   ProfileSlugRoute: ProfileSlugRoute,
   ResourceSlugRoute: ResourceSlugRoute,
   EventsIndexRoute: EventsIndexRoute,
-  LeaderboardIndexRoute: LeaderboardIndexRoute,
   ProfileIndexRoute: ProfileIndexRoute,
   ResourceIndexRoute: ResourceIndexRoute,
   EventsLeaderboardSlugRoute: EventsLeaderboardSlugRoute,
