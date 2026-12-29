@@ -12,9 +12,11 @@ import ProfileInfo from "./ProfileInfo";
 import ProgressLevel from "./ProgressLevel";
 import RatingGraph from "./RatingGraph";
 import TagPieChart from "./TagPieChart";
+import { useNavigate } from "@tanstack/react-router";
 
 export default function ProfilePage({ slug }: { slug?: string }) {
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const [profile, setProfile] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -50,7 +52,10 @@ export default function ProfilePage({ slug }: { slug?: string }) {
   const handleLogout = async () => {
     setLoggingOut(true);
     try {
-      await logout();
+      const ok = await logout();
+      if (ok) {
+        navigate({ to: "/" });
+      }
     } finally {
       setLoggingOut(false);
     }
