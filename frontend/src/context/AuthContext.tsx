@@ -4,14 +4,14 @@ import type { User } from "../types/User";
 type AuthContextType = {
   user: User | null;
   loading: boolean;
-  logout: () => Promise<void>;
+  logout: () => Promise<boolean>;
   setUser: (user: User | null) => void;
 };
 
 const AuthContext = createContext<AuthContextType>({
   user: null,
   loading: true,
-  logout: async () => {},
+  logout: async () => false,
   setUser: () => {},
 });
 
@@ -19,7 +19,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const logout = async () => {
+  const logout = async (): Promise<boolean> => {
     try {
       const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/auth/logout`, {
         method: "POST",
@@ -29,8 +29,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         throw new Error(`Logout failed with status ${res.status}`);
       }
       setUser(null);
+      return true;
     } catch (error) {
       console.error("Logout error:", error);
+      return false;
     }
   };
 
