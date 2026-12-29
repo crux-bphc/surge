@@ -163,7 +163,8 @@ router.post("/logout", (req, res) => {
 router.get("/me", async (req, res) => {
   const userId = (req.user as any)?.id;
   if (!userId) {
-    return res.status(401).json({ user: null });
+    res.status(401).json({ user: null });
+    return;
   }
   try {
     const user = await db
@@ -173,9 +174,10 @@ router.get("/me", async (req, res) => {
       .limit(1)
       .then((rows) => rows[0]);
     if (!user) {
-      return res.status(401).json({ user: null });
+      res.status(401).json({ user: null });
+      return;
     }
-    return res.json({
+    res.json({
       user: {
         ...user,
         isCruxMember: cruxMembers.has(user.cfHandle ?? ""),
@@ -183,7 +185,7 @@ router.get("/me", async (req, res) => {
     });
   } catch (err) {
     console.error("/me error:", err);
-    return res.status(500).json({ user: null });
+    res.status(500).json({ user: null });
   }
 });
 
