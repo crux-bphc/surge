@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import LoadingIndicator from "../../components/LoadingIndicator";
 import StreakHeatmap from "../../components/StreakHeatMap";
 import type { User } from "../../types/User";
+import { useAuth } from "../../context/AuthContext";
 import { toTitleCase } from "../../utils";
 import ProblemRatingBar from "./ProblemRatingsBar";
 import ProfileHeader from "../ProfileHeader";
@@ -10,11 +11,13 @@ import ProfileInfo from "./ProfileInfo";
 import ProgressLevel from "./ProgressLevel";
 import RatingGraph from "./RatingGraph";
 import TagPieChart from "./TagPieChart";
+import AccountActions from "./AccountActions";
 
 export default function ProfilePage({ slug }: { slug?: string }) {
   const [profile, setProfile] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { user } = useAuth();
 
   useEffect(() => {
     axios
@@ -40,6 +43,8 @@ export default function ProfilePage({ slug }: { slug?: string }) {
         <div className="text-red-400 animate-pulse">{error}</div>
       </div>
     );
+
+  const isOwner = Boolean(user && profile && user.email === profile.email);
 
   return (
     <div className="min-h-screen text-white">
@@ -72,6 +77,7 @@ export default function ProfilePage({ slug }: { slug?: string }) {
           )}
           {profile?.cfHandle && <ProblemRatingBar handle={profile?.cfHandle} />}
           {profile?.cfHandle && <TagPieChart handle={profile?.cfHandle} />}
+          {isOwner && <AccountActions />}
         </div>
       </div>
     </div>

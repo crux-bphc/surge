@@ -11,7 +11,7 @@ import {
   users,
   wrapped25,
 } from "../drizzle/schema";
-import { eq, selectDistinct } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db } from "../drizzle/db";
 import { recalculateEventTotals } from "../utils/eventHelpers";
 
@@ -152,7 +152,9 @@ router.delete("/", async (req: Request, res: Response) => {
 
     const deleted = await db.transaction(async (tx) => {
       const affectedEvents = await tx
-        .selectDistinct({ eventId: eventParticipants.eventId })
+        .selectDistinctOn([eventParticipants.eventId], {
+          eventId: eventParticipants.eventId,
+        })
         .from(eventParticipants)
         .where(eq(eventParticipants.userId, id));
 
